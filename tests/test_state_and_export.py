@@ -126,7 +126,15 @@ class TestStateStoreAndWebExport(unittest.TestCase):
             snap = json.loads(raw_web)
             self.assertEqual(len(snap["scanner_pairs"]), 1)
             self.assertEqual(len(snap["open_positions"]), 1)
-            self.assertGreater(len(snap["scanner_pairs"][0]["candles"]), 20)
+            pair0 = snap["scanner_pairs"][0]
+            self.assertGreater(len(pair0["candles"]), 20)
+            op = pair0["order_plan"]
+            self.assertEqual(op["action"], "BUY_NOW")
+            self.assertTrue(op["buy_plan"]["is_active_now"])
+            self.assertLess(op["buy_plan"]["stop_loss"], op["buy_plan"]["entry"])
+            self.assertLess(op["buy_plan"]["entry"], op["buy_plan"]["tp1"])
+            self.assertLess(op["buy_plan"]["tp1"], op["buy_plan"]["tp2"])
+            self.assertGreater(op["sell_plan"]["stop_loss"], op["sell_plan"]["entry"])
 
             # 2. Yeni süreç: aynı mum tekrar işlenmez ve açık pozisyon korunur
             orch2 = TradingOrchestrator(

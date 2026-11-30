@@ -2,8 +2,8 @@ name: Range Reversal 24/7 Forex & Gold Scanner
 
 on:
   schedule:
-    # Her 15 dakikada bir otomatik Forex & Altın piyasa taraması
-    - cron: "*/15 * * * *"
+    # Her 5 dakikada bir anlık Forex & Altın piyasa taraması ve panel güncellemesi
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -98,6 +98,8 @@ class TradingOrchestrator:
         """
         approved_count = 0
         scan_results = self.scanner.scan_symbols()
+        signals_by_symbol: dict[str, object] = {}
+        plans_by_symbol: dict[str, object] = {}
 
         for symbol, closed_df, range_ctx in scan_results:
             last_bar = closed_df.iloc[-1]
@@ -149,6 +151,7 @@ class TradingOrchestrator:
             signal = self.strategy.evaluate(closed_df, range_ctx)
             if signal is None:
                 continue
+            signals_by_symbol[symbol] = signal
 
             # 4. Risk yönetimi ve 1:2 R:R kapısı
             plan = self.risk_manager.evaluate_signal(
@@ -159,6 +162,7 @@ class TradingOrchestrator:
             if not plan.approved:
                 self.logger.info("Sinyal risk kapısında reddedildi (%s): %s", symbol, plan.rejection_reason)
                 continue
+            plans_by_symbol[symbol] = plan
 
             # 5. Paper yürütme ve bildirim (opsiyonel grafik PNG özeti ile)
             self.executor.execute_plan(plan)
@@ -192,6 +196,8 @@ class TradingOrchestrator:
                 scan_results=scan_results,
                 equity_curve=self._equity_curve,
                 is_demo_snapshot=False,
+                signals_by_symbol=signals_by_symbol,  # type: ignore[arg-type]
+                plans_by_symbol=plans_by_symbol,      # type: ignore[arg-type]
             )
 
         return approved_count

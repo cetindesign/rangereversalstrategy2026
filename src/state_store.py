@@ -22,7 +22,8 @@ import pandas as pd
 
 from config import AppConfig
 from src.executor import ClosedTrade, PaperExecutor, PaperPosition
-from src.models import RangeContext, SignalDirection
+from src.models import RangeContext, RiskPlan, SignalDirection, TradeSignal
+from src.order_planner import build_live_order_plan
 from src.risk_manager import DailyAccountState, RiskManager
 from src.strategy import calculate_rsi
 
@@ -188,10 +189,14 @@ def export_web_snapshot(
     scan_results: list[tuple[str, pd.DataFrame, RangeContext]],
     equity_curve: list[dict[str, Any]],
     is_demo_snapshot: bool = False,
+    signals_by_symbol: Optional[dict[str, TradeSignal]] = None,
+    plans_by_symbol: Optional[dict[str, RiskPlan]] = None,
 ) -> dict[str, Any]:
     """GitHub Pages (mobil + masaüstü) panelinin okuyacağı herkese açık JSON verisini üretir."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     ds = risk_manager.daily_state
+    sig_map = signals_by_symbol or {}
+    plan_map = plans_by_symbol or {}
 
     latest_prices: dict[str, float] = {}
     scanner_pairs: list[dict[str, Any]] = []
@@ -203,6 +208,16 @@ def export_web_snapshot(
         last_close = float(df["close"].iloc[-1])
         last_rsi = float(rsi_series.iloc[-1]) if pd.notna(rsi_series.iloc[-1]) else 50.0
         latest_prices[symbol] = last_close
+
+        order_plan = build_live_order_plan(
+            symbol=symbol,
+            df=df,
+            ctx=ctx,
+            balance_usd=ds.current_balance_usdt,
+            risk_cfg=config.risk,
+            live_signal=sig_map.get(symbol),
+            approved_plan=plan_map.get(symbol),
+        )
 
         tail = df.tail(CHART_CANDLES_LIMIT)
         tail_rsi = rsi_series.tail(CHART_CANDLES_LIMIT)
@@ -240,6 +255,7 @@ def export_web_snapshot(
                 "resistance_touches": ctx.resistance_touches,
                 "is_range_bound": ctx.is_range_bound,
                 "rejection_reason": ctx.rejection_reason,
+                "order_plan": order_plan,
                 "candles": candles,
             }
         )
