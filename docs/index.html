@@ -6,436 +6,217 @@
   <meta name="theme-color" content="#0b1220" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Altın & FX Sinyal" />
-  <title>Altın &amp; Forex — Anlık Al / Sat Emir Paneli</title>
+  <meta name="apple-mobile-web-app-title" content="Altın & FX" />
+  <title>Altın &amp; Forex — Nereden Gir / Nereden Çık</title>
   <style>
     :root {
       --bg: #0b1220;
-      --surface: #121c2e;
-      --surface-2: #18253c;
+      --card: #131e32;
+      --box: #0e1726;
       --border: #253654;
-      --fg: #f1f5f9;
+      --fg: #f8fafc;
       --muted: #94a3b8;
-      --primary: #3b82f6;
+      --blue: #3b82f6;
       --green: #22c55e;
-      --green-bg: rgba(34, 197, 94, 0.14);
       --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.14);
       --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
       --cyan: #38bdf8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--fg);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.45;
     }
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(11, 18, 32, 0.92);
-      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 18, 32, 0.94);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
+      padding: 10px 14px;
     }
     .topbar-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      max-width: 780px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
-    .tag {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--amber-bg);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-    }
+    .topbar h1 { margin: 0; font-size: 16px; font-weight: 800; }
     .btn {
-      background: var(--surface-2);
-      color: var(--fg);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--card); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .btn:active { transform: scale(0.97); }
 
     .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 12px 12px 48px;
-      display: grid;
-      gap: 12px;
-    }
-    @media (min-width: 768px) {
-      .wrap { padding: 18px 20px 56px; gap: 16px; }
+      max-width: 780px; margin: 0 auto;
+      padding: 14px 12px 48px;
+      display: grid; gap: 14px;
     }
 
-    /* Parite Seçici Sekmeleri */
-    .pair-tabs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      -webkit-overflow-scrolling: touch;
+    /* 1. Parite Seçimi */
+    .pairs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .pair-btn {
+      flex: 0 0 auto; min-width: 118px;
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 9px 12px; color: var(--fg);
+      text-align: left; cursor: pointer;
     }
-    .pair-tab {
-      flex: 0 0 auto;
-      min-width: 132px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 12px;
-      color: var(--fg);
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .pair-tab.active {
-      border-color: var(--primary);
-      background: rgba(59, 130, 246, 0.16);
-    }
-    .pair-tab-name { font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
-    .pair-tab-price { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700; margin-top: 3px; }
-    .pair-tab-status { font-size: 11px; margin-top: 2px; }
+    .pair-btn.active { border-color: var(--blue); background: rgba(59,130,246,0.18); }
+    .pair-btn .n { font-size: 12px; font-weight: 700; }
+    .pair-btn .p { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800; margin-top: 2px; }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-      min-width: 0;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
     }
 
-    /* Ana Karar Kutusu */
-    .hero {
-      display: grid;
-      gap: 10px;
-      border-width: 1.5px;
+    /* 2. Tek Cümle Karar */
+    .decision {
+      display: grid; gap: 10px;
+      border-width: 2px;
     }
-    .hero.buy { border-color: var(--green); background: linear-gradient(135deg, rgba(34,197,94,0.14), var(--surface)); }
-    .hero.sell { border-color: var(--red); background: linear-gradient(135deg, rgba(239,68,68,0.14), var(--surface)); }
-    .hero.wait { border-color: var(--amber); }
+    .decision.buy { border-color: var(--green); }
+    .decision.sell { border-color: var(--red); }
+    .decision.wait { border-color: var(--amber); }
 
-    .hero-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    .now-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .big-price { font-family: ui-monospace, monospace; font-size: 30px; font-weight: 900; }
+    .status-pill {
+      padding: 7px 13px; border-radius: 10px; font-weight: 800; font-size: 13.5px;
     }
-    .price-big {
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .action-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 800;
-    }
-    .action-badge.buy { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,197,94,0.5); }
-    .action-badge.sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.5); }
-    .action-badge.wait { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .status-pill.buy { background: rgba(34,197,94,0.18); color: var(--green); }
+    .status-pill.sell { background: rgba(239,68,68,0.18); color: var(--red); }
+    .status-pill.wait { background: rgba(245,158,11,0.18); color: #fcd34d; }
 
-    .advice-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 13px;
-      font-size: 14px;
-      font-weight: 500;
-      color: #f8fafc;
+    .plain-text {
+      background: var(--box); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 13px; font-size: 14.5px;
     }
 
-    /* Aşağıdan AL & Yukarıdan SAT Yan Yana Kartlar */
-    .order-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
+    /* 3. Dikey Fiyat Merdiveni (En Anlaşılır Görsel!) */
+    .ladder { display: grid; gap: 6px; margin-top: 6px; }
+    .step {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--box); border: 1px solid var(--border);
+      border-left: 5px solid var(--border);
+      border-radius: 10px; padding: 10px 13px;
     }
-    @media (min-width: 768px) {
-      .order-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+    .step.s-sl { border-left-color: #f59e0b; }
+    .step.s-sell { border-left-color: var(--red); background: rgba(239,68,68,0.09); }
+    .step.s-mid { border-left-color: var(--cyan); }
+    .step.s-now {
+      border: 2px solid var(--blue); border-left-width: 6px;
+      background: rgba(59,130,246,0.16);
     }
-    .order-card {
-      background: var(--surface);
-      border-radius: 14px;
-      padding: 15px;
-      border: 1.5px solid var(--border);
-      display: grid;
-      gap: 10px;
-    }
-    .order-card.buy-card { border-top: 4px solid var(--green); }
-    .order-card.sell-card { border-top: 4px solid var(--red); }
-    .order-card.active-now { box-shadow: 0 0 0 2px rgba(34,197,94,0.35); }
-    .order-card.sell-card.active-now { box-shadow: 0 0 0 2px rgba(239,68,68,0.35); }
+    .step.s-buy { border-left-color: var(--green); background: rgba(34,197,94,0.09); }
+    .step.s-bsl { border-left-color: var(--red); }
 
-    .order-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 15px;
-      font-weight: 800;
+    .step-left strong { display: block; font-size: 13.5px; }
+    .step-left span { font-size: 12px; color: var(--muted); }
+    .step-price { font-family: ui-monospace, monospace; font-size: 17px; font-weight: 900; white-space: nowrap; }
+
+    /* 4. MetaTrader / Aracı Kurum Emir Kutusu (Tek Yön Seçici + Kopyala) */
+    .seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
     }
-    .level-list {
-      display: grid;
-      gap: 7px;
+    .seg button {
+      padding: 10px; border-radius: 10px; font-weight: 800; font-size: 13.5px;
+      border: 1.5px solid var(--border); background: var(--box); color: var(--muted); cursor: pointer;
     }
-    .level-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 12px;
-      gap: 8px;
+    .seg button.active-buy { border-color: var(--green); background: rgba(34,197,94,0.16); color: var(--green); }
+    .seg button.active-sell { border-color: var(--red); background: rgba(239,68,68,0.16); color: var(--red); }
+
+    .copy-grid { display: grid; gap: 8px; }
+    .copy-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--box); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
     }
-    .level-label { font-size: 12.5px; color: var(--muted); }
-    .level-label strong { color: var(--fg); display: block; font-size: 13px; }
-    .level-val {
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 16px;
-      font-weight: 800;
-      text-align: right;
-    }
-    .order-foot {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-      padding-top: 4px;
-      border-top: 1px solid var(--border);
+    .copy-row .lbl { font-size: 12.5px; color: var(--muted); }
+    .copy-row .lbl strong { color: var(--fg); display: block; font-size: 13.5px; }
+    .copy-right { display: flex; align-items: center; gap: 8px; }
+    .copy-val { font-family: ui-monospace, monospace; font-size: 17px; font-weight: 900; }
+    .copy-btn {
+      background: var(--card); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
     canvas {
-      display: block;
-      width: 100%;
-      border-radius: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      display: block; width: 100%; height: 220px;
+      border-radius: 10px; background: var(--box); border: 1px solid var(--border);
     }
 
-    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 580px; }
-    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
-    tr.clickable { cursor: pointer; }
-    tr.clickable:hover { background: rgba(59, 130, 246, 0.08); }
-
-    .mini-kpis {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    @media (min-width: 768px) {
-      .mini-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    .mini-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .mini-box .lbl { font-size: 11.5px; color: var(--muted); }
-    .mini-box .val { font-family: ui-monospace, monospace; font-size: 17px; font-weight: 700; margin-top: 3px; }
-
-    .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
+    .muted { color: var(--muted); }
     .green { color: var(--green); }
     .red { color: var(--red); }
-    .amber { color: var(--amber); }
     .cyan { color: var(--cyan); }
-    .muted { color: var(--muted); }
+    .amber { color: var(--amber); }
+    .mono { font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <h1>Altın &amp; Forex Emir Paneli</h1>
-        <span class="tag">CANLI 15M MUM</span>
+      <div>
+        <h1>Altın &amp; Forex — Giriş / Çıkış Rehberi</h1>
+        <div id="updated-at" class="muted mono" style="font-size:11px;">Yükleniyor...</div>
       </div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span id="updated-at" class="muted mono" style="font-size:11.5px;">Yükleniyor...</span>
-        <button id="btn-refresh" class="btn">↻ Yenile</button>
-      </div>
+      <button id="btn-refresh" class="btn">↻ Yenile</button>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- 1. PARİTE SEKMELERİ -->
-    <section id="pair-tabs" class="pair-tabs"></section>
+    <!-- 1. Parite Seç -->
+    <section id="pair-tabs" class="pairs"></section>
 
-    <!-- 2. ŞU AN NE YAPMALIYIM? (ANA KARAR KUTUSU) -->
-    <section id="hero-card" class="card hero wait">
-      <div class="hero-top">
+    <!-- 2. Şu An Ne Yapmalıyım? -->
+    <section id="decision-card" class="card decision wait">
+      <div class="now-row">
         <div>
-          <div id="hero-symbol" class="muted" style="font-size:12.5px; font-weight:600;">XAU/USD (Altın)</div>
-          <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-            <span id="hero-price" class="price-big">—</span>
-            <span id="hero-candle-info" class="mono muted" style="font-size:12px;">Son mum bekleniyor...</span>
-          </div>
+          <div id="sym-title" class="muted" style="font-size:12.5px; font-weight:700;">🥇 ALTIN (XAU/USD)</div>
+          <div id="sym-price" class="big-price">—</div>
         </div>
-        <div id="hero-badge" class="action-badge wait">⏳ YÜKLENİYOR</div>
+        <div id="status-pill" class="status-pill wait">⏳ Yükleniyor</div>
       </div>
-      <div id="hero-advice" class="advice-box">Piyasa mumları okunuyor...</div>
+      <div id="plain-advice" class="plain-text">Canlı fiyatlar okunuyor...</div>
     </section>
 
-    <!-- 3. AŞAĞIDAN AL & YUKARIDAN SAT HAZIR EMİR KARTLARI -->
-    <section class="order-grid">
-      <!-- AŞAĞIDAN AL (BUY) -->
-      <div id="buy-card" class="order-card buy-card">
-        <div class="order-title">
-          <span class="green">🟢 AŞAĞIDAN AL (BUY)</span>
-          <span id="buy-status" class="muted" style="font-size:12px;">Destek Bekliyor</span>
-        </div>
-        <div class="level-list">
-          <div class="level-row">
-            <div class="level-label"><strong>Giriş (Nereden Al)</strong>Destek dönüş bölgesi</div>
-            <div id="buy-entry" class="level-val green">—</div>
-          </div>
-          <div class="level-row">
-            <div class="level-label"><strong>Zarar Kes (Nerede Çık / SL)</strong>Ters giderse otomatik çıkış</div>
-            <div id="buy-sl" class="level-val red">—</div>
-          </div>
-          <div class="level-row">
-            <div class="level-label"><strong>1. Kâr Al (TP1 — %50 Kapat)</strong>Yarısını al, Stop'u girişe çek</div>
-            <div id="buy-tp1" class="level-val cyan">—</div>
-          </div>
-          <div class="level-row">
-            <div class="level-label"><strong>2. Kâr Al (TP2 — Tam Çıkış)</strong>Üst kanal sınırı hedefi</div>
-            <div id="buy-tp2" class="level-val green">—</div>
-          </div>
-        </div>
-        <div id="buy-foot" class="order-foot">
-          <span>Risk: —</span><span>Hedef: —</span><span>R:R —</span>
-        </div>
-      </div>
-
-      <!-- YUKARIDAN SAT (SELL) -->
-      <div id="sell-card" class="order-card sell-card">
-        <div class="order-title">
-          <span class="red">🔴 YUKARIDAN SAT (SELL)</span>
-          <span id="sell-status" class="muted" style="font-size:12px;">Direnç Bekliyor</span>
-        </div>
-        <div class="level-list">
-          <div class="level-row">
-            <div class="level-label"><strong>Giriş (Nereden Sat)</strong>Direnç dönüş bölgesi</div>
-            <div id="sell-entry" class="level-val red">—</div>
-          </div>
-          <div class="level-row">
-            <div class="level-label"><strong>Zarar Kes (Nerede Çık / SL)</strong>Ters giderse otomatik çıkış</div>
-            <div id="sell-sl" class="level-val amber">—</div>
-          </div>
-          <div class="level-row">
-            <div class="level-label"><strong>1. Kâr Al (TP1 — %50 Kapat)</strong>Yarısını al, Stop'u girişe çek</div>
-            <div id="sell-tp1" class="level-val cyan">—</div>
-          </div>
-          <div class="level-row">
-            <div class="level-label"><strong>2. Kâr Al (TP2 — Tam Çıkış)</strong>Alt kanal sınırı hedefi</div>
-            <div id="sell-tp2" class="level-val green">—</div>
-          </div>
-        </div>
-        <div id="sell-foot" class="order-foot">
-          <span>Risk: —</span><span>Hedef: —</span><span>R:R —</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. CANLI MUM GRAFİĞİ + ALIM / SATIŞ / KÂR AL ÇİZGİLERİ -->
+    <!-- 3. DİKEY FİYAT MERDİVENİ: Yukarıdan Aşağıya Tek Bakışta Anla -->
     <section class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <strong id="chart-title" style="font-size:14px;">Canlı 15 Dakikalık Mum Grafiği</strong>
-        <span id="chart-hover" class="mono muted" style="font-size:11.5px;">Mumlara dokunarak fiyatları gör</span>
+      <div style="font-weight:800; font-size:15px; margin-bottom:4px;">Fiyat Haritası (Yukarıdan Aşağıya)</div>
+      <div class="muted" style="font-size:12.5px; margin-bottom:10px;">
+        Fiyat şu an mavi kutuda. <strong>Yukarı kırmızıya</strong> çıkarsa SAT, <strong>aşağı yeşile</strong> düşerse AL.
       </div>
-      <canvas id="price-canvas" style="height: 290px;"></canvas>
-      <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; font-size:11.5px;" class="muted">
-        <span><span class="red">━━</span> Yukarıdan SAT (Direnç)</span>
-        <span><span class="cyan">┄┄</span> 1. Kâr Al (Orta Çizgi)</span>
-        <span><span class="green">━━</span> Aşağıdan AL (Destek)</span>
-        <span>░ Ortada İşlem Açma</span>
-      </div>
+      <div id="price-ladder" class="ladder"></div>
     </section>
 
-    <!-- 5. TÜM PARİTELER HIZLI ÖZET TABLOSU -->
+    <!-- 4. Aracı Kuruma / MetaTrader'a Yazılacak 3 Rakam -->
     <section class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
-        <strong style="font-size:14px;">Tüm Pariteler — Tek Bakışta Al / Sat Seviyeleri</strong>
-        <span class="muted" style="font-size:11.5px;">Satıra tıkla → detayı aç</span>
+      <div style="font-weight:800; font-size:15px; margin-bottom:10px;">İşlem Açarken Yazacağın Rakamlar</div>
+      <div class="seg">
+        <button id="tab-buy" class="active-buy">🟢 Aşağıdan AL (BUY)</button>
+        <button id="tab-sell">🔴 Yukarıdan SAT (SELL)</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Parite</th>
-              <th>Anlık Fiyat</th>
-              <th>Şu Anki Karar</th>
-              <th class="green">Aşağıdan AL</th>
-              <th class="cyan">1. Kâr Al</th>
-              <th class="red">Yukarıdan SAT</th>
-            </tr>
-          </thead>
-          <tbody id="summary-body">
-            <tr><td colspan="6" class="muted" style="text-align:center; padding:16px;">Yükleniyor...</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <div id="order-steps" class="copy-grid"></div>
+      <div id="risk-note" class="muted" style="font-size:12px; margin-top:10px;">—</div>
     </section>
 
-    <!-- 6. KASA & SANAL TAKİP ÖZETİ -->
+    <!-- 5. Sade Canlı Mum Grafiği -->
     <section class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-        <strong style="font-size:14px;">Kasa &amp; Risk Koruması (Paper Mode)</strong>
-        <span id="cb-text" class="mono" style="font-size:12px;">—</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+        <strong style="font-size:14px;">Son 15 Dakikalık Mumlar</strong>
+        <span class="muted" style="font-size:11.5px;">🔴 Üst: Satış • 🟢 Alt: Alış</span>
       </div>
-      <div class="mini-kpis">
-        <div class="mini-box">
-          <div class="lbl">Sanal Kasa</div>
-          <div id="kpi-bal" class="val">—</div>
-        </div>
-        <div class="mini-box">
-          <div class="lbl">Günlük Kâr / Zarar</div>
-          <div id="kpi-pnl" class="val">—</div>
-        </div>
-        <div class="mini-box">
-          <div class="lbl">İşlem Başı Max Risk</div>
-          <div id="kpi-risk" class="val">$4.00 (%2)</div>
-        </div>
-        <div class="mini-box">
-          <div class="lbl">Açık / Kapanan İşlem</div>
-          <div id="kpi-trades" class="val">0 / 0</div>
-        </div>
-      </div>
+      <canvas id="chart"></canvas>
     </section>
   </main>
 
   <script>
-    const NICE_NAMES = {
-      'XAU/USD': '🥇 ALTIN (XAU/USD)',
-      'XAG/USD': '🥈 GÜMÜŞ (XAG/USD)',
+    const LABELS = {
+      'XAU/USD': '🥇 ALTIN',
+      'XAG/USD': '🥈 GÜMÜŞ',
       'EUR/USD': '💶 EUR/USD',
       'GBP/USD': '💷 GBP/USD',
       'USD/JPY': '💴 USD/JPY',
@@ -443,9 +224,9 @@
 
     let snapshot = null;
     let selectedSymbol = 'XAU/USD';
-    let hoverIdx = -1;
+    let selectedSide = 'BUY'; // 'BUY' veya 'SELL'
 
-    function fmtPrice(v, sym = '') {
+    function fmt(v, sym) {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
       const n = Number(v);
       const s = (sym || selectedSymbol || '').toUpperCase();
@@ -455,269 +236,202 @@
       return n.toFixed(5);
     }
 
-    function timeAgo(iso) {
+    function ago(iso) {
       if (!iso) return '—';
       const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
       if (sec < 60) return `${sec} sn önce`;
-      const min = Math.floor(sec / 60);
-      if (min < 60) return `${min} dk önce`;
-      return `${Math.floor(min / 60)} sa ${min % 60} dk önce`;
+      const m = Math.floor(sec / 60);
+      return m < 60 ? `${m} dk önce` : `${Math.floor(m / 60)} sa ${m % 60} dk önce`;
     }
 
-    async function loadLive() {
+    function copyText(val, btn) {
+      if (navigator.clipboard) navigator.clipboard.writeText(val);
+      const old = btn.textContent;
+      btn.textContent = '✓ Kopyalandı';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+
+    async function load() {
       const btn = document.getElementById('btn-refresh');
       btn.textContent = '…';
       try {
         const res = await fetch(`./data/dashboard_state.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         snapshot = await res.json();
         const pairs = snapshot.scanner_pairs || [];
         if (pairs.length && !pairs.some(p => p.symbol === selectedSymbol)) {
           selectedSymbol = pairs[0].symbol;
         }
+        // Fiyat hangi tarafa yakınsa o emir sekmesini otomatik seç
+        const activePair = pairs.find(p => p.symbol === selectedSymbol);
+        if (activePair) {
+          selectedSide = (activePair.position_ratio || 0.5) >= 0.5 ? 'SELL' : 'BUY';
+        }
         render();
       } catch (e) {
-        document.getElementById('updated-at').textContent = 'Hata: ' + e.message;
+        document.getElementById('updated-at').textContent = 'Bağlantı hatası: ' + e.message;
       } finally {
         btn.textContent = '↻ Yenile';
       }
     }
 
-    function getOrderPlan(pair) {
-      if (pair.order_plan) return pair.order_plan;
-      // Eski JSON uyumu için otomatik yedek hesap
-      const rh = pair.range_high || pair.price;
-      const rl = pair.range_low || pair.price;
-      const mid = pair.range_mid || (rh + rl) / 2;
-      const buf = Math.max((rh - rl) * 0.15, pair.price * 0.001);
-      return {
-        action: 'WAIT_MIDDLE',
-        action_label: '🟡 BEKLE — EMİR BÖLGELERİ HAZIR',
-        plain_advice: `Fiyat ${fmtPrice(pair.price, pair.symbol)}. Aşağıda ${fmtPrice(rl, pair.symbol)} gelirse AL, yukarıda ${fmtPrice(rh, pair.symbol)} gelirse SAT.`,
-        last_candle: { open: pair.price, high: pair.price, low: pair.price, close: pair.price, is_bullish: true },
-        buy_plan: { entry: rl, stop_loss: rl - buf, tp1: mid, tp2: rh, rr_ratio: 2.5, risk_usd: 4, target_profit_usd: 10, qty: 0, is_active_now: false },
-        sell_plan: { entry: rh, stop_loss: rh + buf, tp1: mid, tp2: rl, rr_ratio: 2.5, risk_usd: 4, target_profit_usd: 10, qty: 0, is_active_now: false },
-      };
-    }
-
     function render() {
       if (!snapshot) return;
-      document.getElementById('updated-at').textContent = `Son okuma: ${timeAgo(snapshot.updated_at_utc)}`;
+      document.getElementById('updated-at').textContent = `Son güncelleme: ${ago(snapshot.updated_at_utc)} (Her 5 dk otomatik)`;
 
       const pairs = snapshot.scanner_pairs || [];
-      const tabsEl = document.getElementById('pair-tabs');
-      tabsEl.innerHTML = pairs.map(p => {
-        const op = getOrderPlan(p);
-        const shortLabel = op.action === 'BUY_NOW'
-          ? '<span class="green">🟢 ŞİMDİ AL</span>'
-          : (op.action === 'SELL_NOW'
-            ? '<span class="red">🔴 ŞİMDİ SAT</span>'
-            : (op.action === 'WATCH_BUY'
-              ? '<span class="green">👀 ALIMA YAKIN</span>'
-              : (op.action === 'WATCH_SELL'
-                ? '<span class="red">👀 SATIŞA YAKIN</span>'
-                : '<span class="amber">⏳ BEKLE</span>')));
-        return `
-          <button class="pair-tab ${p.symbol === selectedSymbol ? 'active' : ''}" data-sym="${p.symbol}">
-            <div class="pair-tab-name"><span>${NICE_NAMES[p.symbol] || p.symbol}</span></div>
-            <div class="pair-tab-price">${fmtPrice(p.price, p.symbol)}</div>
-            <div class="pair-tab-status">${shortLabel}</div>
-          </button>`;
-      }).join('');
-
-      tabsEl.querySelectorAll('.pair-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectedSymbol = btn.dataset.sym;
-          hoverIdx = -1;
+      const tabs = document.getElementById('pair-tabs');
+      tabs.innerHTML = pairs.map(p => `
+        <button class="pair-btn ${p.symbol === selectedSymbol ? 'active' : ''}" data-sym="${p.symbol}">
+          <div class="n">${LABELS[p.symbol] || p.symbol}</div>
+          <div class="p">${fmt(p.price, p.symbol)}</div>
+        </button>`).join('');
+      tabs.querySelectorAll('.pair-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          selectedSymbol = b.dataset.sym;
+          const pr = pairs.find(x => x.symbol === selectedSymbol);
+          if (pr) selectedSide = (pr.position_ratio || 0.5) >= 0.5 ? 'SELL' : 'BUY';
           render();
         });
       });
 
       const pair = pairs.find(p => p.symbol === selectedSymbol) || pairs[0];
-      if (!pair) return;
-      const op = getOrderPlan(pair);
+      if (!pair || !pair.order_plan) return;
       const sym = pair.symbol;
-
-      // Ana Karar Kutusu
-      const hero = document.getElementById('hero-card');
-      const badge = document.getElementById('hero-badge');
-      const modeCls = op.action === 'BUY_NOW' ? 'buy' : (op.action === 'SELL_NOW' ? 'sell' : 'wait');
-      hero.className = `card hero ${modeCls}`;
-      badge.className = `action-badge ${modeCls}`;
-      badge.textContent = op.action_label;
-
-      document.getElementById('hero-symbol').textContent = `${NICE_NAMES[sym] || sym} • 15 Dakikalık Canlı Analiz`;
-      document.getElementById('hero-price').textContent = fmtPrice(pair.price, sym);
-      const lc = op.last_candle || {};
-      document.getElementById('hero-candle-info').textContent =
-        `${lc.is_bullish ? '▲ Yeşil Mum' : '▼ Kırmızı Mum'} | RSI: ${pair.rsi ?? '—'}`;
-      document.getElementById('hero-advice').textContent = op.plain_advice;
-
-      // ALIM KARTI
+      const op = pair.order_plan;
       const bp = op.buy_plan;
-      document.getElementById('buy-card').className = `order-card buy-card ${bp.is_active_now ? 'active-now' : ''}`;
-      document.getElementById('buy-status').textContent = bp.is_active_now ? '⚡ AKTİF ŞİMDİ!' : 'Fiyat inerse gir';
-      document.getElementById('buy-entry').textContent = fmtPrice(bp.entry, sym);
-      document.getElementById('buy-sl').textContent = fmtPrice(bp.stop_loss, sym);
-      document.getElementById('buy-tp1').textContent = fmtPrice(bp.tp1, sym);
-      document.getElementById('buy-tp2').textContent = fmtPrice(bp.tp2, sym);
-      document.getElementById('buy-foot').innerHTML =
-        `<span>Max Kayıp: <strong class="red">$${bp.risk_usd.toFixed(2)}</strong></span>` +
-        `<span>Hedef Kâr: <strong class="green">+$${bp.target_profit_usd.toFixed(2)}</strong></span>` +
-        `<span>Oran: <strong class="mono">1:${bp.rr_ratio.toFixed(1)}</strong></span>`;
-
-      // SATIŞ KARTI
       const sp = op.sell_plan;
-      document.getElementById('sell-card').className = `order-card sell-card ${sp.is_active_now ? 'active-now' : ''}`;
-      document.getElementById('sell-status').textContent = sp.is_active_now ? '⚡ AKTİF ŞİMDİ!' : 'Fiyat çıkarsa gir';
-      document.getElementById('sell-entry').textContent = fmtPrice(sp.entry, sym);
-      document.getElementById('sell-sl').textContent = fmtPrice(sp.stop_loss, sym);
-      document.getElementById('sell-tp1').textContent = fmtPrice(sp.tp1, sym);
-      document.getElementById('sell-tp2').textContent = fmtPrice(sp.tp2, sym);
-      document.getElementById('sell-foot').innerHTML =
-        `<span>Max Kayıp: <strong class="red">$${sp.risk_usd.toFixed(2)}</strong></span>` +
-        `<span>Hedef Kâr: <strong class="green">+$${sp.target_profit_usd.toFixed(2)}</strong></span>` +
-        `<span>Oran: <strong class="mono">1:${sp.rr_ratio.toFixed(1)}</strong></span>`;
 
-      // Özet Tablo
-      document.getElementById('summary-body').innerHTML = pairs.map(p => {
-        const pop = getOrderPlan(p);
-        return `
-          <tr class="clickable" data-sym="${p.symbol}">
-            <td><strong>${NICE_NAMES[p.symbol] || p.symbol}</strong></td>
-            <td class="mono"><strong>${fmtPrice(p.price, p.symbol)}</strong></td>
-            <td>${pop.action_label}</td>
-            <td class="mono green"><strong>${fmtPrice(pop.buy_plan.entry, p.symbol)}</strong></td>
-            <td class="mono cyan">${fmtPrice(pop.buy_plan.tp1, p.symbol)}</td>
-            <td class="mono red"><strong>${fmtPrice(pop.sell_plan.entry, p.symbol)}</strong></td>
-          </tr>`;
-      }).join('');
-      document.querySelectorAll('#summary-body tr.clickable').forEach(tr => {
-        tr.addEventListener('click', () => {
-          selectedSymbol = tr.dataset.sym;
-          hoverIdx = -1;
-          render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
+      // Karar kutusu
+      const mode = op.action === 'BUY_NOW' ? 'buy' : (op.action === 'SELL_NOW' ? 'sell' : 'wait');
+      document.getElementById('decision-card').className = `card decision ${mode}`;
+      const pill = document.getElementById('status-pill');
+      pill.className = `status-pill ${mode}`;
+      pill.textContent = op.action_label;
+      document.getElementById('sym-title').textContent = `${LABELS[sym] || sym} (${sym})`;
+      document.getElementById('sym-price').textContent = fmt(pair.price, sym);
+      document.getElementById('plain-advice').textContent = op.plain_advice;
+
+      // Dikey Fiyat Merdiveni (Fiyata göre büyükten küçüğe sıralı!)
+      const items = [
+        { price: sp.stop_loss, cls: 's-sl', title: '🛑 Satış Zarar Kes (SL)', sub: 'Satış açtıysan buraya çıkınca zararla çık', color: 'amber' },
+        { price: sp.entry,     cls: 's-sell', title: '🔴 YUKARIDAN SAT (SELL)', sub: 'Fiyat buraya çıkarsa SATIŞ emri gir', color: 'red' },
+        { price: bp.tp1,       cls: 's-mid', title: '🔵 1. Kâr Al (Orta Çizgi)', sub: 'Hem alışta hem satışta kârın yarısını al', color: 'cyan' },
+        { price: pair.price,   cls: 's-now', title: '▶▶ ŞU ANKİ FİYAT ◀◀', sub: 'Piyasa şu an tam bu noktada', color: '' },
+        { price: bp.entry,     cls: 's-buy', title: '🟢 AŞAĞIDAN AL (BUY)', sub: 'Fiyat buraya düşerse ALIM emri gir', color: 'green' },
+        { price: bp.stop_loss, cls: 's-bsl', title: '🛑 Alım Zarar Kes (SL)', sub: 'Alım açtıysan buraya düşerse zararla çık', color: 'red' },
+      ].sort((a, b) => b.price - a.price);
+
+      document.getElementById('price-ladder').innerHTML = items.map(it => `
+        <div class="step ${it.cls}">
+          <div class="step-left">
+            <strong class="${it.color}">${it.title}</strong>
+            <span>${it.sub}</span>
+          </div>
+          <div class="step-price ${it.color}">${fmt(it.price, sym)}</div>
+        </div>`).join('');
+
+      // Emir Kopyalama Kutusu
+      const isBuy = selectedSide === 'BUY';
+      const plan = isBuy ? bp : sp;
+      document.getElementById('tab-buy').className = isBuy ? 'active-buy' : '';
+      document.getElementById('tab-sell').className = !isBuy ? 'active-sell' : '';
+
+      const rows = [
+        {
+          title: isBuy ? '1️⃣ GİRİŞ (AL / BUY LIMIT)' : '1️⃣ GİRİŞ (SAT / SELL LIMIT)',
+          sub: isBuy ? 'Fiyat buraya düşünce alım aç' : 'Fiyat buraya çıkınca satış aç',
+          val: fmt(plan.entry, sym),
+          col: isBuy ? 'green' : 'red',
+        },
+        {
+          title: '2️⃣ ZARAR KES (STOP LOSS / SL)',
+          sub: `İşlem ters giderse en fazla $${plan.risk_usd.toFixed(2)} zararla çık`,
+          val: fmt(plan.stop_loss, sym),
+          col: 'red',
+        },
+        {
+          title: '3️⃣ 1. KÂR AL (TP1 — Yarısını Kapat)',
+          sub: 'Buraya gelince yarısını kapat, Stop\'u girişe çek',
+          val: fmt(plan.tp1, sym),
+          col: 'cyan',
+        },
+        {
+          title: '4️⃣ 2. KÂR AL (TP2 — Tam Çıkış)',
+          sub: `Hedef kâr yaklaşık +$${plan.target_profit_usd.toFixed(2)} (1:${plan.rr_ratio.toFixed(1)})`,
+          val: fmt(plan.tp2, sym),
+          col: 'green',
+        },
+      ];
+
+      document.getElementById('order-steps').innerHTML = rows.map(r => `
+        <div class="copy-row">
+          <div class="lbl"><strong>${r.title}</strong>${r.sub}</div>
+          <div class="copy-right">
+            <span class="copy-val ${r.col}">${r.val}</span>
+            <button class="copy-btn" data-copy="${r.val}">Kopyala</button>
+          </div>
+        </div>`).join('');
+
+      document.querySelectorAll('.copy-btn').forEach(b => {
+        b.addEventListener('click', () => copyText(b.dataset.copy, b));
       });
 
-      // Kasa Özeti
-      const acc = snapshot.account;
-      const met = snapshot.metrics;
-      document.getElementById('kpi-bal').textContent = `$${acc.current_balance_usdt.toFixed(2)}`;
-      const pnlEl = document.getElementById('kpi-pnl');
-      pnlEl.textContent = `${acc.realized_pnl_usdt >= 0 ? '+' : ''}$${acc.realized_pnl_usdt.toFixed(2)}`;
-      pnlEl.className = 'val ' + (acc.realized_pnl_usdt >= 0 ? 'green' : 'red');
-      document.getElementById('kpi-risk').textContent = `$${(acc.current_balance_usdt * (snapshot.rules.risk_per_trade_pct || 0.02)).toFixed(2)} (%${((snapshot.rules.risk_per_trade_pct || 0.02) * 100).toFixed(0)})`;
-      document.getElementById('kpi-trades').textContent = `${(snapshot.open_positions || []).length} açık / ${met.total_trades} kapalı`;
-      document.getElementById('cb-text').innerHTML = acc.is_halted
-        ? `<span class="red">⛔ ${acc.halt_reason || 'Günlük limit doldu'}</span>`
-        : `<span class="green">● Devre Kesici Aktif (Max -$${(acc.starting_balance_usdt * acc.daily_max_loss_pct).toFixed(0)} / +$${acc.daily_profit_stop_usdt})</span>`;
+      document.getElementById('risk-note').textContent =
+        `Kasa: $${snapshot.account.current_balance_usdt.toFixed(2)} • İşlem başı risk %2 ($${plan.risk_usd.toFixed(2)}) ile sınırlıdır. Fiyat ortadayken kesinlikle işlem açma.`;
 
-      drawChart(pair, op);
+      drawChart(pair, bp, sp);
     }
 
-    function drawChart(pair, op) {
+    function drawChart(pair, bp, sp) {
       const candles = pair.candles || [];
       if (!candles.length) return;
       const sym = pair.symbol;
-      document.getElementById('chart-title').textContent = `${NICE_NAMES[sym] || sym} — 15m Mumlar ve Al / Sat Bölgeleri`;
-
-      const canvas = document.getElementById('price-canvas');
+      const canvas = document.getElementById('chart');
       const dpr = window.devicePixelRatio || 1;
-      const w = canvas.clientWidth || 680, h = 290;
+      const w = canvas.clientWidth || 680, h = 220;
       canvas.width = w * dpr; canvas.height = h * dpr;
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0e1726'; ctx.fillRect(0, 0, w, h);
 
-      const pad = { top: 16, right: 72, bottom: 16, left: 10 };
+      const pad = { top: 14, right: 68, bottom: 14, left: 10 };
       const pw = w - pad.left - pad.right, ph = h - pad.top - pad.bottom;
-
-      let minP = Math.min(...candles.map(c => c.l), op.buy_plan.stop_loss);
-      let maxP = Math.max(...candles.map(c => c.h), op.sell_plan.stop_loss);
+      let minP = Math.min(...candles.map(c => c.l), bp.stop_loss);
+      let maxP = Math.max(...candles.map(c => c.h), sp.stop_loss);
       const span = (maxP - minP) || 1;
       minP -= span * 0.05; maxP += span * 0.05;
+      const y = v => pad.top + ((maxP - v) / (maxP - minP)) * ph;
+      const x = i => pad.left + ((i + 0.5) / candles.length) * pw;
 
-      const yOf = v => pad.top + ((maxP - v) / (maxP - minP)) * ph;
-      const xOf = i => pad.left + ((i + 0.5) / candles.length) * pw;
-
-      // Ortada işlem açma gölgesi
-      const rh = op.sell_plan.entry, rl = op.buy_plan.entry, ch = rh - rl;
-      if (ch > 0) {
-        ctx.fillStyle = 'rgba(148,163,184,0.10)';
-        ctx.fillRect(pad.left, yOf(rl + ch * 0.75), pw, yOf(rl + ch * 0.25) - yOf(rl + ch * 0.75));
-      }
-
-      const drawLvl = (price, color, tag, dashed = false) => {
-        const y = yOf(price);
-        ctx.save();
-        ctx.strokeStyle = color; ctx.lineWidth = dashed ? 1.1 : 1.5;
-        if (dashed) ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
-        ctx.fillStyle = color; ctx.font = 'bold 11px monospace';
-        ctx.fillText(fmtPrice(price, sym), w - pad.right + 4, y + 4);
-        if (tag) {
-          ctx.font = 'bold 11px sans-serif';
-          ctx.fillText(tag, pad.left + 6, y - 4);
-        }
+      const line = (p, col, dash = false) => {
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = dash ? 1 : 1.5;
+        if (dash) ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pad.left, y(p)); ctx.lineTo(w - pad.right, y(p)); ctx.stroke();
+        ctx.fillStyle = col; ctx.font = 'bold 11px monospace';
+        ctx.fillText(fmt(p, sym), w - pad.right + 4, y(p) + 4);
         ctx.restore();
       };
-
-      drawLvl(op.sell_plan.stop_loss, 'rgba(245,158,11,0.65)', '', true);
-      drawLvl(op.sell_plan.entry, '#ef4444', '🔴 SAT (DİRENÇ)');
-      drawLvl(op.buy_plan.tp1, '#38bdf8', '🔵 1. KÂR AL (ORTA)', true);
-      drawLvl(op.buy_plan.entry, '#22c55e', '🟢 AL (DESTEK)');
-      drawLvl(op.buy_plan.stop_loss, 'rgba(239,68,68,0.65)', '', true);
+      line(sp.entry, '#ef4444');
+      line(bp.tp1, '#38bdf8', true);
+      line(bp.entry, '#22c55e');
 
       const bw = Math.max(2.5, (pw / candles.length) * 0.62);
       candles.forEach((c, i) => {
-        const x = xOf(i), col = c.c >= c.o ? '#22c55e' : '#ef4444';
-        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.15;
-        ctx.beginPath(); ctx.moveTo(x, yOf(c.h)); ctx.lineTo(x, yOf(c.l)); ctx.stroke();
-        const top = yOf(Math.max(c.o, c.c)), bot = yOf(Math.min(c.o, c.c));
-        ctx.fillRect(x - bw / 2, top, bw, Math.max(1.5, bot - top));
+        const col = c.c >= c.o ? '#22c55e' : '#ef4444';
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x(i), y(c.h)); ctx.lineTo(x(i), y(c.l)); ctx.stroke();
+        const t = y(Math.max(c.o, c.c)), b = y(Math.min(c.o, c.c));
+        ctx.fillRect(x(i) - bw / 2, t, bw, Math.max(1.5, b - t));
       });
-
-      if (hoverIdx >= 0 && hoverIdx < candles.length) {
-        ctx.save();
-        ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.moveTo(xOf(hoverIdx), pad.top); ctx.lineTo(xOf(hoverIdx), h - pad.bottom); ctx.stroke();
-        ctx.restore();
-      }
     }
 
-    function onPointer(clientX) {
-      if (!snapshot) return;
-      const pair = (snapshot.scanner_pairs || []).find(p => p.symbol === selectedSymbol);
-      if (!pair || !pair.candles.length) return;
-      const rect = document.getElementById('price-canvas').getBoundingClientRect();
-      const idx = Math.floor(((clientX - rect.left - 10) / (rect.width - 82)) * pair.candles.length);
-      if (idx >= 0 && idx < pair.candles.length) {
-        hoverIdx = idx;
-        const c = pair.candles[idx];
-        document.getElementById('chart-hover').textContent =
-          `Açılış:${fmtPrice(c.o, pair.symbol)} En Yük:${fmtPrice(c.h, pair.symbol)} En Düş:${fmtPrice(c.l, pair.symbol)} Kapanış:${fmtPrice(c.c, pair.symbol)}`;
-        drawChart(pair, getOrderPlan(pair));
-      }
-    }
-
-    const cv = document.getElementById('price-canvas');
-    cv.addEventListener('mousemove', e => onPointer(e.clientX));
-    cv.addEventListener('touchmove', e => { if (e.touches[0]) onPointer(e.touches[0].clientX); }, { passive: true });
-    cv.addEventListener('mouseleave', () => {
-      hoverIdx = -1;
-      if (snapshot) {
-        const pair = (snapshot.scanner_pairs || []).find(p => p.symbol === selectedSymbol);
-        if (pair) drawChart(pair, getOrderPlan(pair));
-      }
-    });
-
-    document.getElementById('btn-refresh').addEventListener('click', loadLive);
+    document.getElementById('tab-buy').addEventListener('click', () => { selectedSide = 'BUY'; render(); });
+    document.getElementById('tab-sell').addEventListener('click', () => { selectedSide = 'SELL'; render(); });
+    document.getElementById('btn-refresh').addEventListener('click', load);
     window.addEventListener('resize', () => { if (snapshot) render(); });
 
-    loadLive();
-    setInterval(loadLive, 30000);
+    load();
+    setInterval(load, 30000);
   </script>
 </body>
 </html>
