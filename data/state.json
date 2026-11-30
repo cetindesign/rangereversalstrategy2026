@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "saved_at_utc": "2026-11-30T09:08:06.049328+00:00",
+  "daily_state": {
+    "trading_day": "2026-11-30",
+    "starting_balance_usdt": 200.0,
+    "current_balance_usdt": 200.0,
+    "realized_pnl_usdt": 0.0,
+    "trades_closed_today": 0,
+    "consecutive_losses": 0,
+    "is_halted": false,
+    "halt_reason": null
+  },
+  "partial_tps_triggered": 0,
+  "last_processed_bar": {
+    "XAU/USD": "2026-11-30 08:30:00+00:00",
+    "XAG/USD": "2026-11-30 08:30:00+00:00",
+    "EUR/USD": "2026-11-30 08:45:00+00:00",
+    "GBP/USD": "2026-11-30 08:45:00+00:00",
+    "USD/JPY": "2026-11-30 08:45:00+00:00"
+  },
+  "open_positions": [],
+  "closed_trades": [],
+  "equity_curve": [
+    {
+      "timestamp": "2026-11-30T09:08:03.516873+00:00",
+      "equity": 200.0
+    },
+    {
+      "timestamp": "2026-11-30T09:08:06.049277+00:00",
+      "equity": 200.0
+    }
+  ]
+}
