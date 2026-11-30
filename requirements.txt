@@ -1,0 +1,23 @@
+# ==============================================================================
+# Range Reversal Algorithmic Trading System - Dependencies
+# Python >= 3.11 (tested with Python 3.12)
+# ==============================================================================
+
+# Exchange connectivity (Bybit, Binance, OKX, etc.)
+ccxt>=4.4.0
+
+# Numerical computing & OHLCV time-series analysis
+numpy>=1.26.0
+pandas>=2.2.0
+
+# Environment configuration & secrets management
+python-dotenv>=1.0.1
+
+# HTTP client for Telegram Bot notifications
+requests>=2.32.0
+
+# Optional: candlestick chart generation for Telegram signal summaries
+mplfinance>=0.12.10b0
+
+# Testing & development
+pytest>=8.3.0
