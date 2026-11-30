@@ -16,11 +16,12 @@ __pycache__/
 venv/
 env/
 
-# Runtime data & logs (keep folder structure via .gitkeep)
+# Runtime data & logs (keep folder structure and persistent cron state)
 logs/*
 !logs/.gitkeep
 data/*
 !data/.gitkeep
+!data/state.json
 
 # IDE
 .vscode/

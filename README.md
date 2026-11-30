@@ -82,3 +82,14 @@ python3 main.py --loop
 # 6) Tüm birim ve entegrasyon testlerini çalıştır
 pytest -v
 ```
+
+---
+
+## 7/24 Sunucusuz Bulut Çalıştırma (Mobil + Masaüstü Canlı Panel)
+
+Herhangi bir VPS satın almadan, **GitHub Actions + GitHub Pages** ile 7/24 ücretsiz çalıştırılabilir:
+- `.github/workflows/scanner.yml` her **15 dakikada bir** otomatik piyasa taraması yapar, Paper Trading durumunu `data/state.json` içinde saklar ve canlı panel verisini `docs/data/dashboard_state.json` olarak günceller.
+- **Canlı Panel (Mobil & Masaüstü):** `https://cetindesign.github.io/rangereversalstrategy2026/`
+  - Telefon tarayıcısında açıp **"Ana Ekrana Ekle"** diyerek mobil uygulama gibi kullanabilirsin.
+- **Telegram Bildirimlerini Aktifleştirmek için:** GitHub repo → *Settings → Secrets and variables → Actions* bölümüne `TELEGRAM_BOT_TOKEN` ve `TELEGRAM_CHAT_ID` eklemen yeterlidir.
+- **Borsa Değiştirmek için:** Aynı sayfada *Variables* altına `EXCHANGE_ID` (ör. `okx`, `kucoin`, `bitget`, `bybit`) ekleyebilirsin.

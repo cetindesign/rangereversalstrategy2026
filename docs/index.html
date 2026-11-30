@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RangeReversal" />
+  <title>Range Reversal 2026 — 7/24 Canlı Panel</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121c2e;
+      --surface-2: #172338;
+      --border: #23324d;
+      --fg: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 12px 48px;
+      display: grid;
+      gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .container { padding: 20px 20px 56px; gap: 16px; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 18, 32, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .pill.primary { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; }
+    .pill.ok { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.4); color: var(--green); }
+    .pill.halt { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: var(--red); }
+    .pill.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: var(--amber); }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      display: none;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .kpi-val { font-size: 20px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 4px; }
+    @media (min-width: 768px) { .kpi-val { font-size: 22px; } }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 3px; font-family: ui-monospace, monospace; }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; transition: width 0.3s ease; }
+
+    .pair-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .pair-chip {
+      flex: 0 0 auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--fg);
+      min-width: 132px;
+    }
+    .pair-chip.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 1024px) {
+      .main-grid { grid-template-columns: 8fr 4fr; gap: 16px; }
+    }
+
+    .chart-box { width: 100%; overflow-x: auto; }
+    canvas { display: block; width: 100%; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+
+    .sec-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pos-list { display: grid; gap: 8px; }
+    .pos-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 620px; }
+    th, td { padding: 8px 9px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn-text { color: var(--amber); }
+    .muted { color: var(--muted); }
+    .empty { text-align: center; color: var(--muted); padding: 18px 8px; font-size: 12.5px; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: rgba(59, 130, 246, 0.08); }
+  </style>
+</head>
+<body>
+  <!-- Üst Sabit Bar -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Range Reversal 2026</h1>
+        <span id="mode-pill" class="pill primary">PAPER</span>
+        <span id="cb-pill" class="pill ok">DEVRE KESİCİ: AKTİF</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="updated-text" class="muted mono" style="font-size:11.5px;">Yükleniyor...</span>
+        <button id="btn-refresh" class="btn">↻ Yenile</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="demo-banner" class="banner">
+      ℹ️ Bu ilk açılış örnek verisidir. GitHub Actions tarayıcısı ilk kez çalıştığında (her 15 dk veya <strong>Actions → Run workflow</strong>) gerçek borsa verileri otomatik güncellenir.
+    </div>
+
+    <!-- 4 KPI Kartı -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label"><span>Sanal Kasa</span><span id="exchange-tag" class="mono">—</span></div>
+        <div id="kpi-balance" class="kpi-val">—</div>
+        <div id="kpi-return" class="kpi-sub">—</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label"><span>Günlük PnL</span><span id="kpi-limits" class="mono">—</span></div>
+        <div id="kpi-daily-pnl" class="kpi-val">—</div>
+        <div class="bar-track"><div id="cb-bar" class="bar-fill" style="width:25%; background:var(--green);"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label"><span>Açık Pozisyon</span><span class="mono">Kısmi TP+BE</span></div>
+        <div id="kpi-open" class="kpi-val">0</div>
+        <div id="kpi-partial" class="kpi-sub">Kısmi TP: 0</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label"><span>Performans</span><span id="kpi-dd" class="mono">DD %0</span></div>
+        <div id="kpi-wr" class="kpi-val">0 İşlem</div>
+        <div id="kpi-pf" class="kpi-sub">PF: 0.00</div>
+      </div>
+    </section>
+
+    <!-- Mobil Dostu Yatay Kaydırmalı Parite Seçici -->
+    <section class="pair-strip" id="pair-strip"></section>
+
+    <!-- Ana Grafik + Sermaye Eğrisi & Açık Pozisyonlar -->
+    <section class="main-grid">
+      <div class="card">
+        <div class="sec-title">
+          <span id="chart-heading">Parite Mum Grafiği</span>
+          <span id="chart-hover" class="muted mono" style="font-size:11.5px;">Dokun / gezinerek OHLC incele</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="price-canvas" style="height: 290px;"></canvas>
+        </div>
+        <div class="chart-box" style="margin-top:8px;">
+          <canvas id="rsi-canvas" style="height: 96px;"></canvas>
+        </div>
+        <div id="pair-rule-summary" class="kpi-sub" style="margin-top:8px;">—</div>
+      </div>
+
+      <div style="display:grid; gap:12px; align-content:start;">
+        <div class="card">
+          <div class="sec-title">
+            <span>Sermaye (Equity) Eğrisi</span>
+            <span id="eq-points-count" class="muted mono" style="font-size:11px;">0 nokta</span>
+          </div>
+          <canvas id="equity-canvas" style="height: 165px;"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="sec-title">
+            <span>Açık Sanal Pozisyonlar</span>
+            <span id="open-count-tag" class="pill">0</span>
+          </div>
+          <div id="open-positions-list" class="pos-list">
+            <div class="empty">Açık pozisyon yok.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Çoklu Parite Tarayıcı Tablosu -->
+    <section class="card">
+      <div class="sec-title">
+        <span>Çoklu Parite Tarayıcı Durumu</span>
+        <span id="rules-summary" class="muted mono" style="font-size:11.5px;">ADX &lt; 25 • MTF &lt; 30 • Min 1:2 R:R</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Parite</th>
+              <th>Fiyat</th>
+              <th>Durum</th>
+              <th>ADX / HTF</th>
+              <th>RSI(14)</th>
+              <th>Temas (D/R)</th>
+              <th>Bant Aralığı</th>
+              <th>Konum</th>
+              <th>Not</th>
+            </tr>
+          </thead>
+          <tbody id="scanner-body">
+            <tr><td colspan="9" class="empty">Tarama verisi yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Kapanan İşlemler Günlüğü -->
+    <section class="card">
+      <div class="sec-title">
+        <span>Kapanan İşlemler Günlüğü</span>
+        <span class="muted" style="font-size:11.5px;">Son 100 işlem</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Parite</th>
+              <th>Yön</th>
+              <th>Kurulum</th>
+              <th>Giriş</th>
+              <th>Çıkış</th>
+              <th>Kısmi TP</th>
+              <th>Sebep</th>
+              <th style="text-align:right;">Net PnL</th>
+              <th>Kapanış (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="trades-body">
+            <tr><td colspan="9" class="empty">Henüz kapanan işlem yok.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let snapshot = null;
+    let selectedSymbol = null;
+    let hoverIdx = -1;
+
+    function fmtPrice(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      const n = Number(v);
+      if (n >= 1000) return n.toFixed(1);
+      if (n >= 10) return n.toFixed(3);
+      return n.toFixed(4);
+    }
+
+    function timeAgoText(iso) {
+      if (!iso) return '—';
+      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+      if (diffSec < 60) return `${diffSec} sn önce`;
+      const min = Math.floor(diffSec / 60);
+      if (min < 60) return `${min} dk önce`;
+      const hr = Math.floor(min / 60);
+      return `${hr} sa ${min % 60} dk önce`;
+    }
+
+    async function fetchSnapshot() {
+      const btn = document.getElementById('btn-refresh');
+      btn.textContent = '…';
+      try {
+        const res = await fetch(`./data/dashboard_state.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        snapshot = await res.json();
+        if (!selectedSymbol && snapshot.scanner_pairs && snapshot.scanner_pairs.length) {
+          selectedSymbol = snapshot.scanner_pairs[0].symbol;
+        }
+        renderAll();
+      } catch (err) {
+        document.getElementById('updated-text').textContent = `Veri hatası: ${err.message}`;
+      } finally {
+        btn.textContent = '↻ Yenile';
+      }
+    }
+
+    function renderAll() {
+      if (!snapshot) return;
+      const acc = snapshot.account;
+      const met = snapshot.metrics;
+      const ex = snapshot.exchange;
+      const rules = snapshot.rules || {};
+
+      document.getElementById('mode-pill').textContent = (snapshot.mode || 'PAPER').toUpperCase();
+      document.getElementById('exchange-tag').textContent = `${(ex.exchange_id || '').toUpperCase()} ${ex.timeframe || ''}`;
+      document.getElementById('updated-text').textContent = `Güncelleme: ${timeAgoText(snapshot.updated_at_utc)}`;
+      document.getElementById('demo-banner').style.display = snapshot.is_demo_snapshot ? 'block' : 'none';
+
+      const cbPill = document.getElementById('cb-pill');
+      if (acc.is_halted) {
+        cbPill.textContent = `⛔ DURDURULDU`;
+        cbPill.className = 'pill halt';
+      } else {
+        cbPill.textContent = 'DEVRE KESİCİ: AKTİF';
+        cbPill.className = 'pill ok';
+      }
+
+      const retPct = acc.initial_balance_usdt > 0
+        ? ((acc.current_balance_usdt - acc.initial_balance_usdt) / acc.initial_balance_usdt) * 100
+        : 0;
+      document.getElementById('kpi-balance').textContent = `${acc.current_balance_usdt.toFixed(2)} USDT`;
+      const retEl = document.getElementById('kpi-return');
+      retEl.textContent = `${retPct >= 0 ? '+' : ''}${retPct.toFixed(2)}% toplam`;
+      retEl.className = 'kpi-sub ' + (retPct >= 0 ? 'pos' : 'neg');
+
+      const maxLoss = acc.starting_balance_usdt * acc.daily_max_loss_pct;
+      document.getElementById('kpi-limits').textContent = `-${maxLoss.toFixed(0)}/+${acc.daily_profit_stop_usdt}`;
+      const pnlEl = document.getElementById('kpi-daily-pnl');
+      pnlEl.textContent = `${acc.realized_pnl_usdt >= 0 ? '+' : ''}${acc.realized_pnl_usdt.toFixed(2)} USDT`;
+      pnlEl.className = 'kpi-val ' + (acc.realized_pnl_usdt >= 0 ? 'pos' : 'neg');
+      const span = maxLoss + acc.daily_profit_stop_usdt;
+      const pct = span > 0 ? Math.max(0, Math.min(100, ((acc.realized_pnl_usdt + maxLoss) / span) * 100)) : 50;
+      const bar = document.getElementById('cb-bar');
+      bar.style.width = `${pct}%`;
+      bar.style.background = acc.is_halted ? 'var(--red)' : (acc.realized_pnl_usdt >= 0 ? 'var(--green)' : 'var(--amber)');
+
+      const openCount = (snapshot.open_positions || []).length;
+      document.getElementById('kpi-open').textContent = `${openCount}`;
+      document.getElementById('open-count-tag').textContent = `${openCount}`;
+      document.getElementById('kpi-partial').textContent = `Kısmi TP+BE: ${met.partial_tps_triggered || 0}`;
+
+      document.getElementById('kpi-wr').textContent = `${met.total_trades} İşlem (%${met.win_rate_pct.toFixed(0)})`;
+      document.getElementById('kpi-pf').textContent = `PF: ${met.profit_factor >= 99 ? '∞' : met.profit_factor.toFixed(2)}`;
+      document.getElementById('kpi-dd').textContent = `DD %${met.max_drawdown_pct.toFixed(1)}`;
+
+      document.getElementById('rules-summary').textContent =
+        `ADX < ${rules.adx_max ?? 25} • MTF(${ex.htf_timeframe || '1h'}) < ${rules.htf_adx_max ?? 30} • Temas ≥ ${rules.min_touches ?? 2} • Hacim ≥ ${rules.fakeout_volume_mult ?? 1.5}x • Min 1:${rules.min_rr ?? 2}`;
+
+      renderPairStrip();
+      renderScannerTable();
+      renderOpenPositions();
+      renderClosedTrades();
+      drawSelectedPairCharts();
+      drawEquityChart();
+    }
+
+    function renderPairStrip() {
+      const strip = document.getElementById('pair-strip');
+      const pairs = snapshot.scanner_pairs || [];
+      strip.innerHTML = pairs.map(p => {
+        const active = p.symbol === selectedSymbol ? 'active' : '';
+        const shortSym = p.symbol.replace(':USDT', '');
+        const badge = p.is_range_bound
+          ? '<span class="pos" style="font-weight:700;">● YATAY</span>'
+          : '<span class="warn-text">○ TREND</span>';
+        return `
+          <button class="pair-chip ${active}" data-sym="${p.symbol}">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; gap:6px;">
+              <strong>${shortSym}</strong>${badge}
+            </div>
+            <div class="mono" style="font-size:13px; margin-top:3px;">${fmtPrice(p.price)}</div>
+            <div class="muted mono" style="font-size:11px;">ADX ${p.adx ?? '—'} • RSI ${p.rsi ?? '—'}</div>
+          </button>`;
+      }).join('');
+
+      strip.querySelectorAll('.pair-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSymbol = btn.dataset.sym;
+          hoverIdx = -1;
+          renderPairStrip();
+          drawSelectedPairCharts();
+        });
+      });
+    }
+
+    function renderScannerTable() {
+      const tbody = document.getElementById('scanner-body');
+      const pairs = snapshot.scanner_pairs || [];
+      if (!pairs.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">Henüz taranmış parite yok.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = pairs.map(p => `
+        <tr class="clickable" data-sym="${p.symbol}">
+          <td class="mono"><strong>${p.symbol.replace(':USDT', '')}</strong></td>
+          <td class="mono">${fmtPrice(p.price)}</td>
+          <td>${p.is_range_bound ? '<span class="pill ok">YATAY</span>' : '<span class="pill warn">FİLTRE</span>'}</td>
+          <td class="mono">${p.adx ?? '—'} / ${p.htf_adx ?? '—'}</td>
+          <td class="mono">${p.rsi ?? '—'}</td>
+          <td class="mono">${p.support_touches}/${p.resistance_touches}</td>
+          <td class="mono">${fmtPrice(p.range_low)} – ${fmtPrice(p.range_high)}</td>
+          <td class="mono">%${(p.position_ratio * 100).toFixed(0)}</td>
+          <td class="muted">${p.rejection_reason || 'Sinyal taranıyor'}</td>
+        </tr>`).join('');
+
+      tbody.querySelectorAll('tr.clickable').forEach(tr => {
+        tr.addEventListener('click', () => {
+          selectedSymbol = tr.dataset.sym;
+          hoverIdx = -1;
+          renderPairStrip();
+          drawSelectedPairCharts();
+          window.scrollTo({ top: 140, behavior: 'smooth' });
+        });
+      });
+    }
+
+    function renderOpenPositions() {
+      const box = document.getElementById('open-positions-list');
+      const list = snapshot.open_positions || [];
+      if (!list.length) {
+        box.innerHTML = `<div class="empty">${snapshot.account.is_halted ? '⛔ ' + (snapshot.account.halt_reason || 'Devre kesici aktif') : 'Açık sanal pozisyon yok.'}</div>`;
+        return;
+      }
+      box.innerHTML = list.map(p => {
+        const upnl = Number(p.unrealized_pnl_usdt || 0);
+        const dirCls = p.direction === 'LONG' ? 'pos' : 'neg';
+        const beTag = p.breakeven_active ? '<span class="pill ok">BREAKEVEN</span>' : '';
+        return `
+          <div class="pos-item">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span><strong class="${dirCls}">${p.direction}</strong> <span class="mono">${p.symbol.replace(':USDT','')}</span> ${beTag}</span>
+              <strong class="mono ${upnl >= 0 ? 'pos' : 'neg'}">${upnl >= 0 ? '+' : ''}${upnl.toFixed(2)} USDT</strong>
+            </div>
+            <div class="mono muted">Giriş: ${fmtPrice(p.entry_price)} | Güncel: ${fmtPrice(p.current_price)}</div>
+            <div class="mono muted">SL: ${fmtPrice(p.stop_loss)} | TP1: ${fmtPrice(p.partial_tp_price)} | TP2: ${fmtPrice(p.take_profit)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderClosedTrades() {
+      const tbody = document.getElementById('trades-body');
+      const trades = snapshot.closed_trades || [];
+      if (!trades.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">Henüz kapanan işlem yok.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = trades.map(t => `
+        <tr>
+          <td class="mono">${t.symbol.replace(':USDT','')}</td>
+          <td class="${t.direction === 'LONG' ? 'pos' : 'neg'}"><strong>${t.direction}</strong></td>
+          <td>${t.setup_type}</td>
+          <td class="mono">${fmtPrice(t.entry_price)}</td>
+          <td class="mono">${fmtPrice(t.exit_price)}</td>
+          <td>${t.partial_tp_hit ? '✓' : '—'}</td>
+          <td>${t.exit_reason}</td>
+          <td class="mono ${t.net_pnl_usdt >= 0 ? 'pos' : 'neg'}" style="text-align:right; font-weight:700;">${t.net_pnl_usdt >= 0 ? '+' : ''}${t.net_pnl_usdt.toFixed(2)} USDT</td>
+          <td class="mono muted">${(t.exit_time || '').slice(0, 16).replace('T', ' ')}</td>
+        </tr>`).join('');
+    }
+
+    function drawSelectedPairCharts() {
+      const pairs = snapshot.scanner_pairs || [];
+      const pair = pairs.find(p => p.symbol === selectedSymbol) || pairs[0];
+      if (!pair || !pair.candles || !pair.candles.length) return;
+
+      document.getElementById('chart-heading').textContent =
+        `${pair.symbol.replace(':USDT','')} (${pair.timeframe}) • ${fmtPrice(pair.price)}`;
+      document.getElementById('pair-rule-summary').textContent =
+        `Destek: ${fmtPrice(pair.range_low)} (${pair.support_touches} temas) • Direnç: ${fmtPrice(pair.range_high)} (${pair.resistance_touches} temas) • ADX: ${pair.adx ?? '—'} • HTF ADX: ${pair.htf_adx ?? '—'} • Konum: %${(pair.position_ratio * 100).toFixed(1)}`;
+
+      const candles = pair.candles;
+      const openPos = (snapshot.open_positions || []).find(p => p.symbol === pair.symbol);
+
+      const dpr = window.devicePixelRatio || 1;
+      const pCanvas = document.getElementById('price-canvas');
+      const pw = pCanvas.clientWidth || 640, ph = 290;
+      pCanvas.width = pw * dpr; pCanvas.height = ph * dpr;
+      const ctx = pCanvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, pw, ph);
+
+      const pad = { top: 14, right: 64, bottom: 16, left: 10 };
+      const plotW = pw - pad.left - pad.right, plotH = ph - pad.top - pad.bottom;
+
+      let minP = Math.min(...candles.map(c => c.l), pair.range_low || Infinity);
+      let maxP = Math.max(...candles.map(c => c.h), pair.range_high || -Infinity);
+      if (openPos) {
+        minP = Math.min(minP, openPos.stop_loss, openPos.take_profit);
+        maxP = Math.max(maxP, openPos.stop_loss, openPos.take_profit);
+      }
+      const span = (maxP - minP) || 1;
+      minP -= span * 0.07; maxP += span * 0.07;
+      const yOf = v => pad.top + ((maxP - v) / (maxP - minP)) * plotH;
+      const xOf = i => pad.left + ((i + 0.5) / candles.length) * plotW;
+
+      if (pair.range_high > pair.range_low) {
+        const h = pair.range_high - pair.range_low;
+        ctx.fillStyle = 'rgba(148,163,184,0.12)';
+        ctx.fillRect(pad.left, yOf(pair.range_low + h * 0.75), plotW, yOf(pair.range_low + h * 0.25) - yOf(pair.range_low + h * 0.75));
+        ctx.fillStyle = 'rgba(148,163,184,0.6)';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('NO-TRADE ZONE (%25–%75)', pad.left + 8, (yOf(pair.range_low + h * 0.75) + yOf(pair.range_low + h * 0.25)) / 2 + 4);
+      }
+
+      const drawLine = (price, color, dashed = false) => {
+        if (!price) return;
+        const y = yOf(price);
+        ctx.save();
+        ctx.strokeStyle = color; ctx.lineWidth = 1.15;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pw - pad.right, y); ctx.stroke();
+        ctx.fillStyle = color; ctx.font = '11px monospace';
+        ctx.fillText(fmtPrice(price), pw - pad.right + 4, y + 4);
+        ctx.restore();
+      };
+
+      drawLine(pair.range_high, '#f59e0b');
+      drawLine(pair.range_low, '#f59e0b');
+      if (openPos) {
+        drawLine(openPos.entry_price, '#3b82f6', true);
+        drawLine(openPos.stop_loss, '#ef4444', true);
+        drawLine(openPos.take_profit, '#22c55e', true);
+      }
+
+      const bw = Math.max(2.5, (plotW / candles.length) * 0.62);
+      candles.forEach((c, i) => {
+        const x = xOf(i);
+        const col = c.c >= c.o ? '#22c55e' : '#ef4444';
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x, yOf(c.h)); ctx.lineTo(x, yOf(c.l)); ctx.stroke();
+        const top = yOf(Math.max(c.o, c.c)), bot = yOf(Math.min(c.o, c.c));
+        ctx.fillRect(x - bw / 2, top, bw, Math.max(1.5, bot - top));
+      });
+
+      if (hoverIdx >= 0 && hoverIdx < candles.length) {
+        const hx = xOf(hoverIdx);
+        ctx.save();
+        ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, pad.top); ctx.lineTo(hx, ph - pad.bottom); ctx.stroke();
+        ctx.restore();
+      }
+
+      // RSI Grafiği
+      const rCanvas = document.getElementById('rsi-canvas');
+      const rw = rCanvas.clientWidth || 640, rh = 96;
+      rCanvas.width = rw * dpr; rCanvas.height = rh * dpr;
+      const rctx = rCanvas.getContext('2d');
+      rctx.scale(dpr, dpr);
+      rctx.fillStyle = '#0b1220'; rctx.fillRect(0, 0, rw, rh);
+      const rPad = { top: 10, right: 64, bottom: 10, left: 10 };
+      const rH = rh - rPad.top - rPad.bottom;
+      const ry = v => rPad.top + ((100 - v) / 100) * rH;
+
+      [70, 30].forEach(lvl => {
+        rctx.save();
+        rctx.strokeStyle = '#23324d'; rctx.setLineDash([4, 4]);
+        rctx.beginPath(); rctx.moveTo(rPad.left, ry(lvl)); rctx.lineTo(rw - rPad.right, ry(lvl)); rctx.stroke();
+        rctx.fillStyle = '#94a3b8'; rctx.font = '11px monospace';
+        rctx.fillText(`RSI ${lvl}`, rw - rPad.right + 4, ry(lvl) + 4);
+        rctx.restore();
+      });
+
+      rctx.strokeStyle = '#38bdf8'; rctx.lineWidth = 1.6;
+      rctx.beginPath();
+      candles.forEach((c, i) => { i === 0 ? rctx.moveTo(xOf(i), ry(c.rsi)) : rctx.lineTo(xOf(i), ry(c.rsi)); });
+      rctx.stroke();
+    }
+
+    function drawEquityChart() {
+      const pts = snapshot.equity_curve || [];
+      document.getElementById('eq-points-count').textContent = `${pts.length} nokta`;
+      const canvas = document.getElementById('equity-canvas');
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 320, h = 165;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+      if (pts.length < 2) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
+        ctx.fillText('Sermaye eğrisi taramalarla oluşur...', 16, h / 2);
+        return;
+      }
+      const vals = pts.map(p => Number(p.equity));
+      let mn = Math.min(...vals), mx = Math.max(...vals);
+      if (mx - mn < 0.5) { mn -= 1; mx += 1; }
+      const pad = { top: 14, right: 54, bottom: 16, left: 10 };
+      const pw = w - pad.left - pad.right, ph = h - pad.top - pad.bottom;
+      const xOf = i => pad.left + (i / (pts.length - 1)) * pw;
+      const yOf = v => pad.top + ((mx - v) / (mx - mn)) * ph;
+
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      vals.forEach((v, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); });
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = '11px monospace';
+      ctx.fillText(mx.toFixed(1) + '$', w - pad.right + 4, pad.top + 4);
+      ctx.fillText(mn.toFixed(1) + '$', w - pad.right + 4, h - pad.bottom);
+    }
+
+    // Fare & Mobil Dokunma ile Mum İnceleme
+    function handlePointer(clientX) {
+      if (!snapshot) return;
+      const pair = (snapshot.scanner_pairs || []).find(p => p.symbol === selectedSymbol);
+      if (!pair || !pair.candles.length) return;
+      const rect = document.getElementById('price-canvas').getBoundingClientRect();
+      const rel = clientX - rect.left - 10;
+      const plotW = rect.width - 74;
+      const idx = Math.floor((rel / plotW) * pair.candles.length);
+      if (idx >= 0 && idx < pair.candles.length) {
+        hoverIdx = idx;
+        const c = pair.candles[idx];
+        document.getElementById('chart-hover').textContent =
+          `O:${fmtPrice(c.o)} H:${fmtPrice(c.h)} L:${fmtPrice(c.l)} C:${fmtPrice(c.c)} | RSI:${c.rsi}`;
+        drawSelectedPairCharts();
+      }
+    }
+
+    const pCanvasEl = document.getElementById('price-canvas');
+    pCanvasEl.addEventListener('mousemove', e => handlePointer(e.clientX));
+    pCanvasEl.addEventListener('touchmove', e => {
+      if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
+    }, { passive: true });
+    pCanvasEl.addEventListener('mouseleave', () => { hoverIdx = -1; drawSelectedPairCharts(); });
+
+    document.getElementById('btn-refresh').addEventListener('click', fetchSnapshot);
+    window.addEventListener('resize', () => { if (snapshot) { drawSelectedPairCharts(); drawEquityChart(); } });
+
+    fetchSnapshot();
+    setInterval(fetchSnapshot, 60000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+name: Range Reversal 24/7 Scanner & Dashboard
+
+on:
+  schedule:
+    # Her 15 dakikada bir 7/24 otomatik piyasa taraması (kapanmış 15m mumlar)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: range-reversal-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ccxt numpy pandas python-dotenv requests
+
+      - name: Run Range Reversal single scan cycle & export web snapshot
+        env:
+          TRADING_MODE: ${{ vars.TRADING_MODE || 'paper' }}
+          # GitHub ABD sunucularında Bybit 403 verebildiği için varsayılan OKX;
+          # istersen Repo Settings -> Variables altından EXCHANGE_ID değiştirebilirsin.
+          EXCHANGE_ID: ${{ vars.EXCHANGE_ID || 'okx' }}
+          EXCHANGE_SANDBOX: "false"
+          INITIAL_BALANCE_USDT: ${{ vars.INITIAL_BALANCE_USDT || '200.0' }}
+          RISK_PER_TRADE_PCT: ${{ vars.RISK_PER_TRADE_PCT || '0.02' }}
+          DAILY_MAX_LOSS_PCT: ${{ vars.DAILY_MAX_LOSS_PCT || '0.05' }}
+          DAILY_PROFIT_STOP_USDT: ${{ vars.DAILY_PROFIT_STOP_USDT || '30.0' }}
+          ENABLE_TELEGRAM: ${{ secrets.TELEGRAM_BOT_TOKEN != '' && 'true' || 'false' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LOG_LEVEL: "INFO"
+        run: |
+          python3 main.py --once \
+            --state-file data/state.json \
+            --export-web docs/data/dashboard_state.json
+
+      - name: Commit & push updated paper state and live dashboard data
+        run: |
+          git config user.name "range-reversal-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/state.json docs/data/dashboard_state.json
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(bot): update live scan & dashboard snapshot [skip ci]"
+          git pull --rebase origin main
+          git push origin main

@@ -22,6 +22,7 @@ from src.executor import PaperExecutor
 from src.market_scanner import MarketScanner
 from src.notifier import Notifier
 from src.risk_manager import RiskManager
+from src.state_store import export_web_snapshot, load_bot_state, save_bot_state
 from src.strategy import RangeReversalStrategy
 
 
@@ -42,7 +43,7 @@ def setup_logging(config: AppConfig) -> logging.Logger:
 
 
 class TradingOrchestrator:
-    """Tarama -> Strateji -> Risk -> Paper Yürütme -> Bildirim hattı yöneticisi."""
+    """Tarama -> Strateji -> Risk -> Paper Yürütme -> Bildirim -> Web Dışa Aktarım yöneticisi."""
 
     def __init__(
         self,
@@ -52,6 +53,8 @@ class TradingOrchestrator:
         risk_manager: Optional[RiskManager] = None,
         executor: Optional[PaperExecutor] = None,
         notifier: Optional[Notifier] = None,
+        state_path: Optional[Path] = None,
+        web_export_path: Optional[Path] = None,
     ) -> None:
         self.config = config
         self.logger = logging.getLogger("range_reversal.orchestrator")
@@ -66,8 +69,26 @@ class TradingOrchestrator:
             move_sl_to_breakeven=config.risk.move_sl_to_breakeven_on_partial,
         )
         self.notifier = notifier or Notifier(config.notification)
+        self.state_path = state_path
+        self.web_export_path = web_export_path
         self._last_processed_bar: dict[str, str] = {}
+        self._equity_curve: list[dict[str, object]] = [
+            {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "equity": round(self.risk_manager.daily_state.current_balance_usdt, 4),
+            }
+        ]
         self._circuit_breaker_notified_day: Optional[str] = None
+
+        if self.state_path is not None:
+            loaded_bars, loaded_eq = load_bot_state(
+                self.state_path,
+                self.risk_manager,
+                self.executor,
+            )
+            self._last_processed_bar = loaded_bars
+            if loaded_eq:
+                self._equity_curve = loaded_eq
 
     def run_cycle(self) -> int:
         """Tanımlı tüm pariteler üzerinde tek bir analiz ve işlem döngüsü çalıştırır.
@@ -82,7 +103,7 @@ class TradingOrchestrator:
             last_bar = closed_df.iloc[-1]
             bar_key = str(last_bar["timestamp"]) if "timestamp" in closed_df.columns else str(len(closed_df))
 
-            # 1. Açık sanal pozisyon varsa SL / TP kontrolünü her taramada yap
+            # 1. Açık sanal pozisyon varsa SL / Kısmi TP / TP kontrolünü her taramada yap
             bar_ts = (
                 last_bar["timestamp"].to_pydatetime()
                 if "timestamp" in closed_df.columns and hasattr(last_bar["timestamp"], "to_pydatetime")
@@ -146,6 +167,33 @@ class TradingOrchestrator:
             self.notifier.notify(plan, df=closed_df, chart_path=chart_path)
             approved_count += 1
 
+        # Döngü sonu sermaye eğrisi kaydı, durum kalıcılığı ve Web JSON dışa aktarımı
+        self.risk_manager.check_circuit_breaker()
+        self._equity_curve.append(
+            {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "equity": round(self.risk_manager.daily_state.current_balance_usdt, 4),
+            }
+        )
+        if self.state_path is not None:
+            save_bot_state(
+                state_path=self.state_path,
+                risk_manager=self.risk_manager,
+                executor=self.executor,
+                last_processed_bar=self._last_processed_bar,
+                equity_curve=self._equity_curve,
+            )
+        if self.web_export_path is not None:
+            export_web_snapshot(
+                output_path=self.web_export_path,
+                config=self.config,
+                risk_manager=self.risk_manager,
+                executor=self.executor,
+                scan_results=scan_results,
+                equity_curve=self._equity_curve,
+                is_demo_snapshot=False,
+            )
+
         return approved_count
 
     def run_forever(self) -> None:
@@ -192,6 +240,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ui", action="store_true", help="Yerel Web Kontrol Panelini başlatır.")
     parser.add_argument("--port", type=int, default=8080, help="Web panel portu (varsayılan: 8080).")
     parser.add_argument(
+        "--state-file",
+        type=Path,
+        default=None,
+        help="Kalıcı Paper Trading durum JSON dosyası (örn. data/state.json).",
+    )
+    parser.add_argument(
+        "--export-web",
+        type=Path,
+        default=None,
+        help="GitHub Pages dashboard için JSON anlık görüntüsü dışa aktarır.",
+    )
+    parser.add_argument(
         "--backtest",
         type=Path,
         default=None,
@@ -227,13 +287,21 @@ def main() -> None:
         return
 
     if args.once:
-        orchestrator = TradingOrchestrator(config)
+        orchestrator = TradingOrchestrator(
+            config,
+            state_path=args.state_file,
+            web_export_path=args.export_web,
+        )
         approved = orchestrator.run_cycle()
         logger.info("Tek seferlik tarama tamamlandı | Onaylanan sinyal: %d", approved)
         return
 
     if args.loop:
-        orchestrator = TradingOrchestrator(config)
+        orchestrator = TradingOrchestrator(
+            config,
+            state_path=args.state_file or (config.data_dir / "state.json"),
+            web_export_path=args.export_web,
+        )
         orchestrator.run_forever()
         return
 
