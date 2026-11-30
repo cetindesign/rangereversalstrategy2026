@@ -167,6 +167,7 @@ class TestPaperExecutor(unittest.TestCase):
                 mode=TradingMode.PAPER,
                 journal_path=journal,
                 taker_fee_rate=0.0005,
+                slippage_rate=0.0,
             )
             plan = _make_approved_plan(entry=100.0, sl=99.0, tp=104.0, qty=2.0)
 
@@ -194,6 +195,41 @@ class TestPaperExecutor(unittest.TestCase):
             # JSONL kayıtlarını doğrula
             lines = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
             self.assertEqual([item["event"] for item in lines], ["OPEN", "CLOSE"])
+
+    def test_partial_tp_moves_sl_to_breakeven_and_locks_profit(self) -> None:
+        from dataclasses import replace
+
+        executor = PaperExecutor(
+            mode=TradingMode.PAPER,
+            journal_path=None,
+            taker_fee_rate=0.0005,
+            slippage_rate=0.0002,
+            move_sl_to_breakeven=True,
+        )
+        plan = replace(
+            _make_approved_plan(entry=100.0, sl=99.0, tp=104.0, qty=2.0),
+            partial_tp_price=102.0,
+            partial_tp_ratio=0.5,
+        )
+        executor.execute_plan(plan)
+
+        # Mum 1: Bant ortası (102.0) görülüyor -> %50 kapanır, SL giriş üstüne (Breakeven) taşınır
+        closed_mid = executor.update_open_positions("BTC/USDT:USDT", high=102.3, low=100.1, close=101.9)
+        self.assertIsNone(closed_mid)
+        self.assertEqual(executor.partial_tps_triggered, 1)
+        pos = executor.open_positions["BTC/USDT:USDT"]
+        self.assertTrue(pos.partial_tp_hit)
+        self.assertTrue(pos.breakeven_active)
+        self.assertAlmostEqual(pos.remaining_quantity, 1.0, places=6)
+        self.assertGreater(pos.stop_loss, pos.entry_price)
+
+        # Mum 2: Fiyat geri dönüp Breakeven SL'ye çarpar -> işlem kârla kapanır!
+        closed_be = executor.update_open_positions("BTC/USDT:USDT", high=101.5, low=99.8, close=100.0)
+        self.assertIsNotNone(closed_be)
+        assert closed_be is not None
+        self.assertEqual(closed_be.exit_reason, "BREAKEVEN_STOP")
+        self.assertTrue(closed_be.partial_tp_hit)
+        self.assertGreater(closed_be.net_pnl_usdt, 1.5)
 
     def test_conservative_fill_prefers_stop_loss_when_both_hit_same_bar(self) -> None:
         executor = PaperExecutor(mode=TradingMode.PAPER, journal_path=None)

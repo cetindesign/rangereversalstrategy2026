@@ -97,8 +97,10 @@ class TestRiskManager(unittest.TestCase):
 
         self.assertTrue(plan.approved, plan.rejection_reason)
         self.assertAlmostEqual(plan.stop_loss, 99.4, places=5)
+        self.assertAlmostEqual(plan.partial_tp_price or 0.0, 105.0, places=5)
+        self.assertAlmostEqual(plan.partial_tp_ratio, 0.5, places=3)
         self.assertAlmostEqual(plan.take_profit, 110.0, places=5)
-        self.assertGreater(plan.risk_reward_ratio, 5.0)
+        self.assertGreater(plan.risk_reward_ratio, 4.0)
         self.assertAlmostEqual(plan.risk_amount_usdt, 4.0, places=2)
         self.assertLessEqual(plan.notional_value_usdt, 600.0)
         self.assertGreater(plan.position_size_qty, 0.0)

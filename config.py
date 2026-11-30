@@ -74,17 +74,24 @@ class ExchangeConfig:
 
 @dataclass(frozen=True)
 class MarketScannerConfig:
-    """Yatay piyasa (Range-Bound) tespiti ve volatilite filtreleri."""
+    """Yatay piyasa (Range-Bound) tespiti, temas gücü ve MTF trend filtreleri."""
 
-    range_lookback: int = 50         # Son N mumda Range High / Range Low tespiti
+    range_lookback: int = 50             # Son N mumda Range High / Range Low tespiti
     adx_period: int = 14
-    adx_max_threshold: float = 25.0  # ADX < 25 -> trend zayıf / yatay piyasa
+    adx_max_threshold: float = 25.0      # ADX < 25 -> trend zayıf / yatay piyasa
     bb_period: int = 20
     bb_std: float = 2.0
-    bb_width_max: float = 0.06       # (BB_Upper - BB_Lower) / BB_Mid üst sınırı
+    bb_width_max: float = 0.06           # (BB_Upper - BB_Lower) / BB_Mid üst sınırı
     atr_period: int = 14
-    atr_max_pct: float = 0.025       # ATR / Close <= %2.5 volatilite tavanı
+    atr_max_pct: float = 0.025           # ATR / Close <= %2.5 volatilite tavanı
     min_range_height_pct: float = 0.008  # Komisyonları karşılamak için min %0.8 bant genişliği
+    min_boundary_touches: int = 2        # Destek ve direncin ayrı ayrı en az 2 kez test edilmesi
+    touch_zone_pct: float = 0.12         # Temas sayımı için sınır toleransı (bant yüksekliği %)
+
+    # Üst Zaman Dilimi (MTF) Trend Koruması
+    enable_mtf_filter: bool = True
+    htf_timeframe: str = "1h"
+    htf_adx_max_threshold: float = 30.0  # 1h ADX >= 30 ise üst trend güçlü -> range işlemi açma
 
     def __post_init__(self) -> None:
         if self.range_lookback < 20:
@@ -93,11 +100,15 @@ class MarketScannerConfig:
             raise ValueError("adx_max_threshold 5 ile 40 arasında olmalıdır.")
         if self.bb_width_max <= 0 or self.atr_max_pct <= 0:
             raise ValueError("Volatilite eşikleri pozitif olmalıdır.")
+        if self.min_boundary_touches < 1:
+            raise ValueError("min_boundary_touches en az 1 olmalıdır.")
+        if not (10.0 <= self.htf_adx_max_threshold <= 50.0):
+            raise ValueError("htf_adx_max_threshold 10 ile 50 arasında olmalıdır.")
 
 
 @dataclass(frozen=True)
 class StrategyConfig:
-    """Range Reversal sinyal ve onay (confirmation) parametreleri."""
+    """Range Reversal sinyal, mum formasyonu, RSI ve hacim onay parametreleri."""
 
     # Destek / direnç sınır toleransı (bant yüksekliğinin yüzdesi)
     boundary_zone_pct: float = 0.10
@@ -109,6 +120,11 @@ class StrategyConfig:
     # Fakeout (Liquidity Sweep) filtresi:
     # Sınır dışına taşan fitil max_fakeout_atr_mult * ATR değerini aşarsa gerçek kırılım sayılır.
     max_fakeout_atr_mult: float = 1.25
+
+    # Hacim Onayı (Fakeout / Liquidity Sweep sırasında likidite avı teyidi)
+    volume_ma_period: int = 20
+    fakeout_min_volume_ratio: float = 1.5
+    require_fakeout_volume_spike: bool = True
 
     # RSI parametreleri
     rsi_period: int = 14
@@ -135,11 +151,13 @@ class StrategyConfig:
             )
         if not (10.0 <= self.rsi_oversold < 50.0 < self.rsi_overbought <= 90.0):
             raise ValueError("RSI eşikleri geçersiz (oversold < 50 < overbought olmalı).")
+        if self.fakeout_min_volume_ratio < 1.0:
+            raise ValueError("fakeout_min_volume_ratio en az 1.0 olmalıdır.")
 
 
 @dataclass(frozen=True)
 class RiskConfig:
-    """Sermaye koruma, pozisyon büyüklüğü ve Risk/Ödül (R:R) kuralları."""
+    """Sermaye koruma, pozisyon büyüklüğü, kısmi TP/Breakeven ve R:R kuralları."""
 
     initial_balance_usdt: float = 200.0
     risk_per_trade_pct: float = 0.02       # İşlem başı %2 risk (200 USDT için 4 USDT)
@@ -150,6 +168,12 @@ class RiskConfig:
     max_open_positions: int = 2
     max_leverage: float = 3.0
     taker_fee_rate: float = 0.00055        # Bybit futures piyasa emri komisyon tahmini
+    slippage_rate: float = 0.0002          # Gerçekçi piyasa kayması tahmini (%0.02)
+
+    # Kısmi Kâr Al (Partial TP) + Breakeven Stop-Loss
+    enable_partial_tp: bool = True
+    partial_tp_close_ratio: float = 0.50   # Bant ortasında pozisyonun %50'sini kapat
+    move_sl_to_breakeven_on_partial: bool = True
 
     def __post_init__(self) -> None:
         if self.initial_balance_usdt <= 0:
@@ -168,6 +192,10 @@ class RiskConfig:
             )
         if self.max_open_positions < 1:
             raise ValueError("max_open_positions en az 1 olmalıdır.")
+        if not (0.1 <= self.partial_tp_close_ratio <= 0.9):
+            raise ValueError("partial_tp_close_ratio 0.1 ile 0.9 arasında olmalıdır.")
+        if self.slippage_rate < 0:
+            raise ValueError("slippage_rate negatif olamaz.")
 
     @property
     def max_risk_usdt(self) -> float:

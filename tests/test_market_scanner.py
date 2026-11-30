@@ -161,6 +161,29 @@ class TestMarketScanner(unittest.TestCase):
         self.assertGreaterEqual(adx.iloc[-1], 0.0)
         self.assertGreater(bb_w.iloc[-1], 0.0)
 
+    def test_rejects_range_when_htf_trend_is_strong(self) -> None:
+        ltf_df = _build_range_bound_df(bars=90)
+        htf_trending_df = _build_trending_df(bars=60)
+        scanner = MarketScanner(self.exchange_cfg, self.scanner_cfg)
+
+        ctx = scanner.detect_range("BTC/USDT:USDT", ltf_df, htf_df=htf_trending_df)
+        self.assertFalse(ctx.is_range_bound)
+        self.assertIsNotNone(ctx.htf_adx)
+        assert ctx.htf_adx is not None
+        self.assertGreaterEqual(ctx.htf_adx, self.scanner_cfg.htf_adx_max_threshold)
+        self.assertIn("Üst zaman dilimi", ctx.rejection_reason or "")
+
+    def test_rejects_weak_range_with_insufficient_boundary_touches(self) -> None:
+        df = _build_range_bound_df(bars=90, center=100.0, amp=1.2)
+        # Tek bir izole tepe fitili oluştur -> direnç yalnızca 1 kez test edilmiş olur
+        df.loc[df.index[-20], "high"] = 104.5
+        scanner = MarketScanner(self.exchange_cfg, self.scanner_cfg)
+
+        ctx = scanner.detect_range("BTC/USDT:USDT", df)
+        self.assertFalse(ctx.is_range_bound)
+        self.assertEqual(ctx.resistance_touches, 1)
+        self.assertIn("Bant teması yetersiz", ctx.rejection_reason or "")
+
     def test_full_pipeline_scanner_strategy_and_risk_manager(self) -> None:
         """MarketScanner -> RangeReversalStrategy -> RiskManager uçtan uca entegrasyon testi."""
         from config import CircuitBreakerConfig, RiskConfig

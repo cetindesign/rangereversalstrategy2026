@@ -179,8 +179,9 @@ class MarketScanner:
         symbol: str,
         df: pd.DataFrame,
         timeframe: Optional[str] = None,
+        htf_df: Optional[pd.DataFrame] = None,
     ) -> RangeContext:
-        """ADX, Bollinger genişliği ve ATR filtreleri ile yatay bant tespiti yapar."""
+        """ADX, Bollinger genişliği, ATR, temas sayısı ve MTF filtresi ile bant tespiti yapar."""
         self._validate_dataframe(df)
         tf = timeframe or self.exchange_config.timeframe
         cfg = self.scanner_config
@@ -239,6 +240,19 @@ class MarketScanner:
 
         atr_pct = curr_atr / curr_close
         range_height_pct = (range_high - range_low) / range_low
+        support_touches, resistance_touches = self.count_boundary_touches(
+            lookback_window,
+            range_low=range_low,
+            range_high=range_high,
+            touch_zone_pct=cfg.touch_zone_pct,
+        )
+
+        htf_adx_val: Optional[float] = None
+        if cfg.enable_mtf_filter and htf_df is not None and len(htf_df) >= cfg.adx_period * 2 + 1:
+            self._validate_dataframe(htf_df)
+            raw_htf_adx = float(calculate_adx(htf_df, period=cfg.adx_period).iloc[-1])
+            if not np.isnan(raw_htf_adx):
+                htf_adx_val = round(raw_htf_adx, 2)
 
         rejection_reasons: list[str] = []
         if curr_adx >= cfg.adx_max_threshold:
@@ -257,6 +271,16 @@ class MarketScanner:
             rejection_reasons.append(
                 f"Bant aşırı dar: %{range_height_pct * 100:.2f} < %{cfg.min_range_height_pct * 100:.2f}"
             )
+        if support_touches < cfg.min_boundary_touches or resistance_touches < cfg.min_boundary_touches:
+            rejection_reasons.append(
+                f"Bant teması yetersiz: Destek={support_touches}, Direnç={resistance_touches} "
+                f"(min {cfg.min_boundary_touches})"
+            )
+        if htf_adx_val is not None and htf_adx_val >= cfg.htf_adx_max_threshold:
+            rejection_reasons.append(
+                f"Üst zaman dilimi ({cfg.htf_timeframe}) trendi güçlü: "
+                f"HTF ADX={htf_adx_val:.2f} >= {cfg.htf_adx_max_threshold:.1f}"
+            )
 
         is_range_bound = len(rejection_reasons) == 0
         return RangeContext(
@@ -269,7 +293,31 @@ class MarketScanner:
             atr=curr_atr,
             is_range_bound=is_range_bound,
             rejection_reason=" | ".join(rejection_reasons) if rejection_reasons else None,
+            support_touches=support_touches,
+            resistance_touches=resistance_touches,
+            htf_adx=htf_adx_val,
         )
+
+    @staticmethod
+    def count_boundary_touches(
+        window_df: pd.DataFrame,
+        range_low: float,
+        range_high: float,
+        touch_zone_pct: float = 0.12,
+    ) -> tuple[int, int]:
+        """Destek ve direnç zonlarına yapılan ayrı (ardışık olmayan) temas kümelerini sayar."""
+        height = range_high - range_low
+        if height <= 0:
+            return 0, 0
+
+        zone = height * touch_zone_pct
+        sup_mask = window_df["low"] <= (range_low + zone)
+        res_mask = window_df["high"] >= (range_high - zone)
+
+        # Ardışık temasları tek bir test kümesi say (False -> True geçiş sayısı)
+        sup_touches = int((sup_mask & ~sup_mask.shift(1, fill_value=False)).sum())
+        res_touches = int((res_mask & ~res_mask.shift(1, fill_value=False)).sum())
+        return sup_touches, res_touches
 
     def scan_symbols(
         self,
@@ -278,11 +326,26 @@ class MarketScanner:
         """Tanımlı tüm pariteleri tarar ve (symbol, closed_df, range_ctx) listesi döndürür."""
         target_symbols = symbols or self.exchange_config.symbols
         results: list[tuple[str, pd.DataFrame, RangeContext]] = []
+        fetch_htf = (
+            self.scanner_config.enable_mtf_filter
+            and self.scanner_config.htf_timeframe != self.exchange_config.timeframe
+        )
 
         for symbol in target_symbols:
             try:
                 closed_df = self.fetch_closed_ohlcv(symbol)
-                range_ctx = self.detect_range(symbol, closed_df)
+                htf_df: Optional[pd.DataFrame] = None
+                if fetch_htf:
+                    try:
+                        htf_df = self.fetch_closed_ohlcv(
+                            symbol,
+                            timeframe=self.scanner_config.htf_timeframe,
+                            limit=max(60, self.scanner_config.adx_period * 4),
+                        )
+                    except Exception as htf_exc:
+                        logger.warning("Üst zaman dilimi verisi alınamadı (%s): %s", symbol, htf_exc)
+
+                range_ctx = self.detect_range(symbol, closed_df, htf_df=htf_df)
                 results.append((symbol, closed_df, range_ctx))
             except Exception as exc:
                 logger.error("Parite tarama hatası (%s): %s", symbol, exc)

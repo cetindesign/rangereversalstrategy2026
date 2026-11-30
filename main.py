@@ -62,6 +62,8 @@ class TradingOrchestrator:
             mode=config.mode,
             journal_path=config.data_dir / "paper_trades.jsonl",
             taker_fee_rate=config.risk.taker_fee_rate,
+            slippage_rate=config.risk.slippage_rate,
+            move_sl_to_breakeven=config.risk.move_sl_to_breakeven_on_partial,
         )
         self.notifier = notifier or Notifier(config.notification)
         self._last_processed_bar: dict[str, str] = {}

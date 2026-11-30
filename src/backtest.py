@@ -24,7 +24,7 @@ from src.strategy import REQUIRED_OHLCV_COLUMNS, RangeReversalStrategy
 
 @dataclass(frozen=True)
 class BacktestReport:
-    """Backtest performans özeti."""
+    """Backtest performans özeti ve sermaye eğrisi (equity curve)."""
 
     symbol: str
     timeframe: str
@@ -40,7 +40,9 @@ class BacktestReport:
     max_drawdown_pct: float
     initial_balance_usdt: float
     final_balance_usdt: float
+    partial_tps_triggered: int = 0
     trades: tuple[ClosedTrade, ...] = field(default_factory=tuple)
+    equity_curve: tuple[dict[str, float | int | str], ...] = field(default_factory=tuple)
 
     def format_summary(self) -> str:
         """Backtest sonuçlarını okunabilir özet tablosuna dönüştürür."""
@@ -52,6 +54,7 @@ class BacktestReport:
             f"(Risk Reddi: {self.signals_rejected_by_risk})\n"
             f"Toplam İşlem      : {self.total_trades} "
             f"(Kazanan: {self.winning_trades} | Kaybeden: {self.losing_trades})\n"
+            f"Kısmi TP + BE     : {self.partial_tps_triggered}\n"
             f"Kazanma Oranı     : %{self.win_rate_pct:.2f}\n"
             f"Profit Factor     : {self.profit_factor:.2f}\n"
             f"Max Drawdown      : %{self.max_drawdown_pct:.2f}\n"
@@ -95,6 +98,7 @@ class BacktestEngine:
         historical_df: pd.DataFrame,
         timeframe: Optional[str] = None,
         close_open_at_end: bool = True,
+        htf_df: Optional[pd.DataFrame] = None,
     ) -> BacktestReport:
         """Verilen OHLCV geçmişi üzerinde Range Reversal stratejisini simüle eder."""
         tf = timeframe or self.config.exchange.timeframe
@@ -113,6 +117,8 @@ class BacktestEngine:
             mode=TradingMode.PAPER,
             journal_path=None,  # Backtest canlı paper günlüğünü kirletmez
             taker_fee_rate=self.config.risk.taker_fee_rate,
+            slippage_rate=self.config.risk.slippage_rate,
+            move_sl_to_breakeven=self.config.risk.move_sl_to_breakeven_on_partial,
         )
 
         warmup = max(
@@ -128,13 +134,14 @@ class BacktestEngine:
         signals_detected = 0
         signals_rejected_by_risk = 0
         bars_processed = 0
+        equity_curve: list[dict[str, float | int | str]] = []
 
         for i in range(warmup, len(df)):
             bars_processed += 1
             bar = df.iloc[i]
             bar_ts = self._bar_timestamp(df, i)
 
-            # 1. Önce mevcut açık pozisyonların SL / TP tetiklenmesini kontrol et
+            # 1. Önce mevcut açık pozisyonların SL / Kısmi TP / TP tetiklenmesini kontrol et
             closed = executor.update_open_positions(
                 symbol=symbol,
                 high=float(bar["high"]),
@@ -147,6 +154,13 @@ class BacktestEngine:
 
             # Equity & Max Drawdown güncellemesi
             current_equity = risk_manager.daily_state.current_balance_usdt
+            equity_curve.append(
+                {
+                    "bar": i,
+                    "timestamp": bar_ts.isoformat(),
+                    "equity": round(current_equity, 4),
+                }
+            )
             if current_equity > peak_equity:
                 peak_equity = current_equity
             if peak_equity > 0:
@@ -159,7 +173,11 @@ class BacktestEngine:
                 continue
 
             window_df = df.iloc[: i + 1]
-            range_ctx = scanner.detect_range(symbol, window_df, timeframe=tf)
+            htf_window: Optional[pd.DataFrame] = None
+            if htf_df is not None and "timestamp" in htf_df.columns:
+                htf_window = htf_df[htf_df["timestamp"] <= bar_ts]
+
+            range_ctx = scanner.detect_range(symbol, window_df, timeframe=tf, htf_df=htf_window)
             if not range_ctx.is_range_bound:
                 continue
 
@@ -182,16 +200,21 @@ class BacktestEngine:
         # Backtest sonunda hâlâ açık pozisyon varsa son kapanıştan kapat
         if close_open_at_end and executor.has_open_position(symbol) and len(df) > 0:
             last_bar = df.iloc[-1]
+            last_ts = self._bar_timestamp(df, len(df) - 1)
             closed = executor.force_close_position(
                 symbol=symbol,
                 exit_price=float(last_bar["close"]),
-                exit_time=self._bar_timestamp(df, len(df) - 1),
+                exit_time=last_ts,
                 reason="END_OF_BACKTEST",
             )
             if closed is not None:
-                risk_manager.record_trade_result(
-                    closed.net_pnl_usdt,
-                    now=self._bar_timestamp(df, len(df) - 1),
+                risk_manager.record_trade_result(closed.net_pnl_usdt, now=last_ts)
+                equity_curve.append(
+                    {
+                        "bar": len(df) - 1,
+                        "timestamp": last_ts.isoformat(),
+                        "equity": round(risk_manager.daily_state.current_balance_usdt, 4),
+                    }
                 )
 
         trades = tuple(executor.closed_trades)
@@ -225,7 +248,9 @@ class BacktestEngine:
             max_drawdown_pct=round(max_drawdown_pct, 2),
             initial_balance_usdt=initial_balance,
             final_balance_usdt=round(final_balance, 4),
+            partial_tps_triggered=executor.partial_tps_triggered,
             trades=trades,
+            equity_curve=tuple(equity_curve),
         )
 
     @staticmethod

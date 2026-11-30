@@ -188,8 +188,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <div id="feedback" class="msg"></div>
 
     <div class="card">
-      <h3 style="margin:0 0 10px 0; font-size:15px;">Son Python Backtest Sonucu</h3>
-      <pre id="bt-output">Henüz backtest çalıştırılmadı. Yukarıdan "⚡ Python Backtest Çalıştır" butonuna tıklayın.</pre>
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px;">Canlı Backtest Grafiği (Mumlar + No-Trade Zone) &amp; Sermaye Eğrisi</h3>
+        <span id="chart-meta" class="kpi-label mono">Backtest çalıştırıldığında grafik güncellenir</span>
+      </div>
+      <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+        <canvas id="bt-candles" style="width:100%; height:260px; background:var(--bg); border:1px solid var(--border); border-radius:8px; display:block;"></canvas>
+        <canvas id="bt-equity" style="width:100%; height:260px; background:var(--bg); border:1px solid var(--border); border-radius:8px; display:block;"></canvas>
+      </div>
+      <pre id="bt-output" style="margin-top:12px;">Henüz backtest çalıştırılmadı. Yukarıdan "⚡ Python Backtest Çalıştır" butonuna tıklayın.</pre>
     </div>
 
     <div class="card" style="overflow-x:auto;">
@@ -206,12 +213,82 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   </div>
 
   <script>
+    function drawBacktestCharts(data) {
+      const candles = data.candles || [];
+      const equity = data.equity_curve || [];
+      if (!candles.length) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const cCanvas = document.getElementById('bt-candles');
+      const cw = cCanvas.clientWidth || 680, ch = 260;
+      cCanvas.width = cw * dpr; cCanvas.height = ch * dpr;
+      const ctx = cCanvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, cw, ch);
+
+      const pad = { top: 14, right: 56, bottom: 16, left: 10 };
+      const pw = cw - pad.left - pad.right, ph = ch - pad.top - pad.bottom;
+      let minP = Math.min(...candles.map(c => c.low), data.range_low || Infinity);
+      let maxP = Math.max(...candles.map(c => c.high), data.range_high || -Infinity);
+      const span = (maxP - minP) || 1;
+      minP -= span * 0.06; maxP += span * 0.06;
+      const yOf = p => pad.top + ((maxP - p) / (maxP - minP)) * ph;
+      const xOf = i => pad.left + ((i + 0.5) / candles.length) * pw;
+
+      if (data.range_high > data.range_low) {
+        const rh = data.range_high, rl = data.range_low, h = rh - rl;
+        ctx.fillStyle = 'rgba(148,163,184,0.12)';
+        ctx.fillRect(pad.left, yOf(rl + h * 0.75), pw, yOf(rl + h * 0.25) - yOf(rl + h * 0.75));
+        [rh, rl].forEach(lvl => {
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(pad.left, yOf(lvl)); ctx.lineTo(cw - pad.right, yOf(lvl)); ctx.stroke();
+          ctx.fillStyle = '#f59e0b'; ctx.font = '11px monospace';
+          ctx.fillText(lvl.toFixed(2), cw - pad.right + 4, yOf(lvl) + 4);
+        });
+      }
+
+      const bw = Math.max(2.5, (pw / candles.length) * 0.62);
+      candles.forEach((c, i) => {
+        const x = xOf(i), col = c.close >= c.open ? '#22c55e' : '#ef4444';
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, yOf(c.high)); ctx.lineTo(x, yOf(c.low)); ctx.stroke();
+        const top = yOf(Math.max(c.open, c.close)), bot = yOf(Math.min(c.open, c.close));
+        ctx.fillRect(x - bw / 2, top, bw, Math.max(1.5, bot - top));
+      });
+
+      // Sermaye (Equity) Eğrisi
+      const eCanvas = document.getElementById('bt-equity');
+      const ew = eCanvas.clientWidth || 320, eh = 260;
+      eCanvas.width = ew * dpr; eCanvas.height = eh * dpr;
+      const ectx = eCanvas.getContext('2d');
+      ectx.scale(dpr, dpr);
+      ectx.fillStyle = '#0b1220'; ectx.fillRect(0, 0, ew, eh);
+      if (equity.length > 1) {
+        const vals = equity.map(e => e.equity);
+        let mn = Math.min(...vals), mx = Math.max(...vals);
+        if (mx - mn < 0.5) { mn -= 1; mx += 1; }
+        const ep = { top: 20, right: 54, bottom: 20, left: 12 };
+        const epw = ew - ep.left - ep.right, eph = eh - ep.top - ep.bottom;
+        const ey = v => ep.top + ((mx - v) / (mx - mn)) * eph;
+        const ex = i => ep.left + (i / (equity.length - 1)) * epw;
+        ectx.strokeStyle = '#38bdf8'; ectx.lineWidth = 2;
+        ectx.beginPath();
+        equity.forEach((pt, i) => { i === 0 ? ectx.moveTo(ex(i), ey(pt.equity)) : ectx.lineTo(ex(i), ey(pt.equity)); });
+        ectx.stroke();
+        ectx.fillStyle = '#94a3b8'; ectx.font = '11px monospace';
+        ectx.fillText(mx.toFixed(1) + '$', ew - ep.right + 4, ep.top + 4);
+        ectx.fillText(mn.toFixed(1) + '$', ew - ep.right + 4, eh - ep.bottom);
+      }
+      document.getElementById('chart-meta').textContent =
+        `${data.symbol} | İşlem: ${data.total_trades} | Kısmi TP+BE: ${data.partial_tps_triggered} | Net PnL: ${data.net_pnl_usdt >= 0 ? '+' : ''}${data.net_pnl_usdt.toFixed(2)} USDT`;
+    }
+
     async function loadStatus() {
       const res = await fetch('/api/status');
       const d = await res.json();
       document.getElementById('mode-badge').textContent = d.mode.toUpperCase();
       document.getElementById('sub-info').textContent =
-        `${d.exchange.exchange_id.toUpperCase()} (${d.exchange.market_type}) • ${d.exchange.timeframe} • Pariteler: ${d.exchange.symbols.join(', ')}`;
+        `${d.exchange.exchange_id.toUpperCase()} (${d.exchange.market_type}) • ${d.exchange.timeframe} / MTF ${d.scanner.htf_timeframe} • Pariteler: ${d.exchange.symbols.join(', ')}`;
 
       document.getElementById('kpi-bal').textContent = `${d.daily_state.current_balance_usdt.toFixed(2)} USDT`;
       document.getElementById('kpi-risk').textContent = `İşlem başı risk: %${(d.risk.risk_per_trade_pct * 100).toFixed(1)} (${d.risk.max_risk_usdt.toFixed(2)} USDT)`;
@@ -233,10 +310,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
 
       document.getElementById('kpi-pos').textContent = `${d.open_positions_count} / ${d.risk.max_open_positions}`;
-      document.getElementById('kpi-rr').textContent = `Min R:R: 1:${d.risk.min_risk_reward_ratio.toFixed(1)} • Max Kaldıraç: ${d.risk.max_leverage}x`;
-      document.getElementById('kpi-adx').textContent = `ADX < ${d.scanner.adx_max_threshold}`;
+      document.getElementById('kpi-rr').textContent = `Min R:R: 1:${d.risk.min_risk_reward_ratio.toFixed(1)} • Kısmi TP + BE Aktif`;
+      document.getElementById('kpi-adx').textContent = `ADX < ${d.scanner.adx_max_threshold} (HTF < ${d.scanner.htf_adx_max_threshold})`;
       document.getElementById('kpi-ntz').textContent =
-        `No-Trade Zone: %${(d.strategy.no_trade_zone_lower*100).toFixed(0)}–%${(d.strategy.no_trade_zone_upper*100).toFixed(0)}`;
+        `Temas >= ${d.scanner.min_boundary_touches} • Hacim >= ${d.strategy.fakeout_min_volume_ratio}x`;
 
       const sel = document.getElementById('csv-select');
       const prevVal = sel.value;
@@ -274,6 +351,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         });
         const data = await res.json();
         document.getElementById('bt-output').textContent = data.summary || JSON.stringify(data, null, 2);
+        drawBacktestCharts(data);
         document.getElementById('feedback').textContent = data.error ? 'Hata: ' + data.error : 'Backtest tamamlandı.';
       } finally {
         btn.disabled = false;
@@ -299,7 +377,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     document.getElementById('btn-backtest').addEventListener('click', runBacktest);
     document.getElementById('btn-scan').addEventListener('click', runScan);
     document.getElementById('btn-refresh').addEventListener('click', loadStatus);
-    loadStatus();
+    loadStatus().then(runBacktest);
   </script>
 </body>
 </html>
@@ -317,6 +395,8 @@ class DashboardContext:
             mode=config.mode,
             journal_path=self.journal_path,
             taker_fee_rate=config.risk.taker_fee_rate,
+            slippage_rate=config.risk.slippage_rate,
+            move_sl_to_breakeven=config.risk.move_sl_to_breakeven_on_partial,
         )
         self.notifier = Notifier(config.notification)
         self.scanner = MarketScanner(config.exchange, config.scanner)
@@ -377,7 +457,6 @@ class DashboardContext:
             run_config = self.config
         else:
             df = _build_sample_backtest_df()
-            # Örnek seri 40 mumluk lookback ile uyumlu çalışsın
             from dataclasses import replace
 
             run_config = replace(
@@ -387,14 +466,31 @@ class DashboardContext:
             engine = BacktestEngine(run_config)
 
         report = engine.run(symbol=target_symbol, historical_df=df)
+        tail_df = df.tail(100)
+        lookback = run_config.scanner.range_lookback
+        win = df.iloc[-(lookback + 1) : -1] if len(df) > lookback + 1 else tail_df
+        candles_payload = [
+            {
+                "open": float(r["open"]),
+                "high": float(r["high"]),
+                "low": float(r["low"]),
+                "close": float(r["close"]),
+            }
+            for _, r in tail_df.iterrows()
+        ]
         return {
             "symbol": report.symbol,
             "timeframe": report.timeframe,
             "total_trades": report.total_trades,
+            "partial_tps_triggered": report.partial_tps_triggered,
             "win_rate_pct": report.win_rate_pct,
             "net_pnl_usdt": report.net_pnl_usdt,
             "final_balance_usdt": report.final_balance_usdt,
             "max_drawdown_pct": report.max_drawdown_pct,
+            "range_high": float(win["high"].max()) if len(win) else 0.0,
+            "range_low": float(win["low"].min()) if len(win) else 0.0,
+            "candles": candles_payload,
+            "equity_curve": list(report.equity_curve),
             "summary": report.format_summary(),
         }
 

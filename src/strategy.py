@@ -127,6 +127,19 @@ class RangeReversalStrategy:
 
         direction, setup_type, invalidation_price = boundary_event
 
+        # 2.5. Hacim Onayı (Fakeout / Liquidity Sweep sırasında ortalama üstü hacim teyidi)
+        prior_vol_window = work_df["volume"].iloc[:-1].tail(self.config.volume_ma_period)
+        avg_volume = float(prior_vol_window.mean()) if len(prior_vol_window) > 0 else 0.0
+        curr_volume = float(curr["volume"])
+        volume_ratio = (curr_volume / avg_volume) if avg_volume > 0 else 1.0
+
+        if (
+            setup_type == SetupType.LIQUIDITY_SWEEP_FAKEOUT
+            and self.config.require_fakeout_volume_spike
+            and volume_ratio < self.config.fakeout_min_volume_ratio
+        ):
+            return None
+
         # 3. Ters yönlü fiyat hareketi (Pin Bar / Engulfing) onayı
         candle_pattern = self._detect_candle_pattern(
             prev_candle=prev,
@@ -166,6 +179,7 @@ class RangeReversalStrategy:
             f"Kurulum: {setup_type.value}",
             f"Formasyon: {candle_pattern.value}",
             f"RSI Onayı: {rsi_confirmation.value} (RSI={curr_rsi:.2f})",
+            f"Hacim: {volume_ratio:.2f}x ort.",
             f"Bant Konumu: %{pos_ratio * 100:.1f}",
         )
 
@@ -185,6 +199,7 @@ class RangeReversalStrategy:
             atr_value=curr_atr,
             range_position_ratio=round(pos_ratio, 4),
             range_context=range_ctx,
+            volume_ratio=round(volume_ratio, 2),
             notes=notes,
         )
 

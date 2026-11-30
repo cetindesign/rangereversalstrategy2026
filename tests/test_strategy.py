@@ -138,6 +138,12 @@ class TestRangeReversalStrategy(unittest.TestCase):
         df.loc[df.index[-1], "low"] = 97.5
         self.assertIsNone(self.strategy.evaluate(df, self.range_ctx))
 
+    def test_rejects_fakeout_without_volume_spike(self) -> None:
+        df = self._build_downtrend_to_support_df()
+        # Fakeout mumunun hacmini ortalamanın altına düşür (100 ort. -> 90 hacim = 0.9x < 1.5x)
+        df.loc[df.index[-1], "volume"] = 90.0
+        self.assertIsNone(self.strategy.evaluate(df, self.range_ctx))
+
     def test_resistance_bearish_engulfing_and_rsi_generates_short(self) -> None:
         rows = []
         price = 100.5

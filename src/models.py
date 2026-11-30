@@ -60,6 +60,9 @@ class RangeContext:
     atr: float
     is_range_bound: bool
     rejection_reason: Optional[str] = None
+    support_touches: int = 0
+    resistance_touches: int = 0
+    htf_adx: Optional[float] = None
 
     @property
     def range_height(self) -> float:
@@ -95,6 +98,7 @@ class TradeSignal:
     atr_value: float
     range_position_ratio: float
     range_context: RangeContext
+    volume_ratio: float = 1.0
     notes: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -111,3 +115,5 @@ class RiskPlan:
     position_size_qty: float = 0.0
     notional_value_usdt: float = 0.0
     rejection_reason: Optional[str] = None
+    partial_tp_price: Optional[float] = None
+    partial_tp_ratio: float = 0.0

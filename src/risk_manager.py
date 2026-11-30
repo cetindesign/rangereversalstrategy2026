@@ -195,10 +195,34 @@ class RiskManager:
             gross_risk_per_unit = stop_loss - entry
             gross_reward_per_unit = entry - take_profit
 
-        # 4. Komisyon Düzeltmeli Net Risk/Ödül (R:R >= 1:2) Kapısı
-        round_trip_fee_per_unit = entry * self.risk_config.taker_fee_rate * 2.0
-        net_risk_per_unit = gross_risk_per_unit + round_trip_fee_per_unit
-        net_reward_per_unit = gross_reward_per_unit - round_trip_fee_per_unit
+        # 4. Komisyon + Slippage Düzeltmeli Net Risk/Ödül (R:R >= 1:2) Kapısı
+        partial_tp_price: Optional[float] = None
+        partial_tp_ratio = 0.0
+        effective_gross_reward = gross_reward_per_unit
+
+        if (
+            self.risk_config.enable_partial_tp
+            and self.risk_config.tp_mode == TakeProfitMode.OPPOSITE_BOUNDARY
+        ):
+            mid = signal.suggested_tp_mid
+            mid_valid = (
+                (signal.direction == SignalDirection.LONG and entry < mid < take_profit)
+                or (signal.direction == SignalDirection.SHORT and take_profit < mid < entry)
+            )
+            if mid_valid:
+                partial_tp_price = round(mid, 6)
+                partial_tp_ratio = self.risk_config.partial_tp_close_ratio
+                mid_reward = abs(mid - entry)
+                effective_gross_reward = (
+                    (partial_tp_ratio * mid_reward)
+                    + ((1.0 - partial_tp_ratio) * gross_reward_per_unit)
+                )
+
+        round_trip_cost_per_unit = (
+            entry * (self.risk_config.taker_fee_rate + self.risk_config.slippage_rate) * 2.0
+        )
+        net_risk_per_unit = gross_risk_per_unit + round_trip_cost_per_unit
+        net_reward_per_unit = effective_gross_reward - round_trip_cost_per_unit
 
         if net_reward_per_unit <= 0 or net_risk_per_unit <= 0:
             return RiskPlan(
@@ -206,7 +230,7 @@ class RiskManager:
                 signal=signal,
                 stop_loss=stop_loss,
                 take_profit=take_profit,
-                rejection_reason="Komisyonlar sonrası net ödül pozitif değil.",
+                rejection_reason="Komisyon ve kayma sonrası net ödül pozitif değil.",
             )
 
         rr_ratio = net_reward_per_unit / net_risk_per_unit
@@ -260,6 +284,8 @@ class RiskManager:
             position_size_qty=round(position_size_qty, 8),
             notional_value_usdt=round(notional_value_usdt, 4),
             rejection_reason=None,
+            partial_tp_price=partial_tp_price,
+            partial_tp_ratio=partial_tp_ratio,
         )
 
     def record_trade_result(

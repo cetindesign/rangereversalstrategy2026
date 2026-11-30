@@ -58,14 +58,20 @@ class Notifier:
         sig = plan.signal
         icon = "🟢" if sig.direction.value == "LONG" else "🔴"
         chart = self.build_range_chart_summary(plan)
+        partial_line = (
+            f"Kısmi TP  : {plan.partial_tp_price:.4f} (%{plan.partial_tp_ratio * 100:.0f} + Breakeven)\n"
+            if plan.partial_tp_price is not None
+            else ""
+        )
         return (
             f"{icon} RANGE REVERSAL SİNYALİ | {sig.direction.value} {sig.symbol} ({sig.timeframe})\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"Kurulum   : {sig.setup_type.value}\n"
+            f"Kurulum   : {sig.setup_type.value} | Hacim: {sig.volume_ratio:.2f}x\n"
             f"Formasyon : {sig.candle_pattern.value}\n"
             f"RSI Onayı : {sig.rsi_confirmation.value} (RSI={sig.rsi_value:.2f})\n"
             f"Giriş     : {sig.entry_price:.4f}\n"
             f"Stop-Loss : {plan.stop_loss:.4f}\n"
+            f"{partial_line}"
             f"Take-Prof : {plan.take_profit:.4f}\n"
             f"R:R Oranı : 1:{plan.risk_reward_ratio:.2f}\n"
             f"Risk/Lot  : {plan.risk_amount_usdt:.2f} USDT | Miktar: {plan.position_size_qty:.6f}\n"

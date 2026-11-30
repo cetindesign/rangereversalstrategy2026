@@ -51,7 +51,11 @@ class TestDashboardServer(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             data = json.loads(resp.read().decode("utf-8"))
             self.assertGreaterEqual(data["total_trades"], 1)
+            self.assertGreaterEqual(data["partial_tps_triggered"], 1)
             self.assertGreater(data["net_pnl_usdt"], 0.0)
+            self.assertGreater(len(data["candles"]), 20)
+            self.assertGreater(len(data["equity_curve"]), 10)
+            self.assertGreater(data["range_high"], data["range_low"])
             self.assertIn("BACKTEST RAPORU", data["summary"])
 
 
