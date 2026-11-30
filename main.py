@@ -187,6 +187,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Range Reversal Algoritmik Ticaret Sistemi")
     parser.add_argument("--once", action="store_true", help="Tek seferlik piyasa taraması çalıştırır.")
     parser.add_argument("--loop", action="store_true", help="Sürekli tarama döngüsünü başlatır.")
+    parser.add_argument("--ui", action="store_true", help="Yerel Web Kontrol Panelini başlatır.")
+    parser.add_argument("--port", type=int, default=8080, help="Web panel portu (varsayılan: 8080).")
     parser.add_argument(
         "--backtest",
         type=Path,
@@ -208,6 +210,12 @@ def main() -> None:
     logger = setup_logging(config)
     log_startup_summary(config, logger)
 
+    if args.ui:
+        from src.dashboard import serve_dashboard
+
+        serve_dashboard(config, port=args.port)
+        return
+
     if args.backtest is not None:
         symbol = args.symbol or config.exchange.symbols[0]
         engine = BacktestEngine(config)
@@ -227,7 +235,7 @@ def main() -> None:
         orchestrator.run_forever()
         return
 
-    logger.info("Çalıştırma seçenekleri: --once | --loop | --backtest <csv_yolu>")
+    logger.info("Çalıştırma seçenekleri: --ui | --once | --loop | --backtest <csv_yolu>")
 
 
 if __name__ == "__main__":

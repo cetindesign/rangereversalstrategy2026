@@ -21,7 +21,8 @@ rangereversalstrategy2026/
 │   ├── risk_manager.py       # %2-%3 risk hesabı, SL/TP, min 1:2 R:R kapısı, Devre Kesici
 │   ├── executor.py           # Paper Trading motoru ve işlem günlüğü
 │   ├── notifier.py           # Konsol ve Telegram sinyal bildirimleri
-│   └── backtest.py           # Bar-by-bar geçmiş veri test (backtest) altyapısı
+│   ├── backtest.py           # Bar-by-bar geçmiş veri test (backtest) altyapısı
+│   └── dashboard.py          # Ek bağımlılıksız yerel Web Kontrol Paneli (UI)
 ├── scripts/
 │   └── download_ohlcv.py     # CCXT üzerinden geçmiş OHLCV CSV indirme aracı
 ├── data/                     # Geçmiş OHLCV önbelleği ve paper trade kayıtları
@@ -30,7 +31,8 @@ rangereversalstrategy2026/
     ├── test_strategy.py
     ├── test_market_scanner.py
     ├── test_risk_manager.py
-    └── test_execution_and_backtest.py
+    ├── test_execution_and_backtest.py
+    └── test_dashboard.py
 ```
 
 ---
@@ -61,19 +63,22 @@ pip install -r requirements.txt
 
 cp .env.example .env
 
-# 1) Konfigürasyon ve güvenlik sınırlarını doğrula
+# 1) Yerel Web Arayüzünü (Dashboard UI) başlat
+python3 main.py --ui --port 8080
+
+# 2) Konfigürasyon ve güvenlik sınırlarını terminalden doğrula
 python3 main.py
 
-# 2) Geçmiş veri indir ve bar-by-bar backtest çalıştır
+# 3) Geçmiş veri indir ve bar-by-bar backtest çalıştır
 python3 scripts/download_ohlcv.py --symbol BTC/USDT:USDT --timeframe 15m --days 30
 python3 main.py --backtest data/btc_usdt_15m.csv --symbol BTC/USDT:USDT
 
-# 3) Tek seferlik canlı tarama (Paper / Sinyal modu)
+# 4) Tek seferlik canlı tarama (Paper / Sinyal modu)
 python3 main.py --once
 
-# 4) Sürekli tarama döngüsü
+# 5) Sürekli tarama döngüsü
 python3 main.py --loop
 
-# 5) Tüm birim ve entegrasyon testlerini çalıştır
+# 6) Tüm birim ve entegrasyon testlerini çalıştır
 pytest -v
 ```
