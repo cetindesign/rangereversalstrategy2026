@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="RangeReversal" />
-  <title>Range Reversal 2026 — 7/24 Canlı Panel</title>
+  <title>Range Reversal 2026 — Forex &amp; Altın Canlı Panel</title>
   <style>
     :root {
       --bg: #0b1220;
@@ -80,6 +80,7 @@
       background: var(--surface-2);
     }
     .pill.primary { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; }
+    .pill.gold { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
     .pill.ok { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.4); color: var(--green); }
     .pill.halt { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: var(--red); }
     .pill.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: var(--amber); }
@@ -207,6 +208,7 @@
     <div class="header-inner">
       <div class="brand">
         <h1>Range Reversal 2026</h1>
+        <span class="pill gold">FOREX &amp; ALTIN</span>
         <span id="mode-pill" class="pill primary">PAPER</span>
         <span id="cb-pill" class="pill ok">DEVRE KESİCİ: AKTİF</span>
       </div>
@@ -219,7 +221,7 @@
 
   <main class="container">
     <div id="demo-banner" class="banner">
-      ℹ️ Bu ilk açılış örnek verisidir. GitHub Actions tarayıcısı ilk kez çalıştığında (her 15 dk veya <strong>Actions → Run workflow</strong>) gerçek borsa verileri otomatik güncellenir.
+      ℹ️ Bu ilk açılış örnek verisidir. GitHub Actions tarayıcısı ilk kez çalıştığında gerçek Forex &amp; Altın verileri otomatik güncellenir.
     </div>
 
     <!-- 4 KPI Kartı -->
@@ -292,7 +294,7 @@
     <!-- Çoklu Parite Tarayıcı Tablosu -->
     <section class="card">
       <div class="sec-title">
-        <span>Çoklu Parite Tarayıcı Durumu</span>
+        <span>Forex &amp; Altın Tarayıcı Durumu</span>
         <span id="rules-summary" class="muted mono" style="font-size:11.5px;">ADX &lt; 25 • MTF &lt; 30 • Min 1:2 R:R</span>
       </div>
       <div class="table-wrap">
@@ -351,12 +353,14 @@
     let selectedSymbol = null;
     let hoverIdx = -1;
 
-    function fmtPrice(v) {
+    function fmtPrice(v, sym = '') {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
       const n = Number(v);
-      if (n >= 1000) return n.toFixed(1);
-      if (n >= 10) return n.toFixed(3);
-      return n.toFixed(4);
+      const s = (sym || selectedSymbol || '').toUpperCase();
+      if (s.includes('JPY')) return n.toFixed(3);
+      if (s.includes('XAU') || n >= 500) return n.toFixed(2);
+      if (s.includes('XAG') || n >= 10) return n.toFixed(3);
+      return n.toFixed(5);
     }
 
     function timeAgoText(iso) {
@@ -411,15 +415,15 @@
       const retPct = acc.initial_balance_usdt > 0
         ? ((acc.current_balance_usdt - acc.initial_balance_usdt) / acc.initial_balance_usdt) * 100
         : 0;
-      document.getElementById('kpi-balance').textContent = `${acc.current_balance_usdt.toFixed(2)} USDT`;
+      document.getElementById('kpi-balance').textContent = `${acc.current_balance_usdt.toFixed(2)} USD`;
       const retEl = document.getElementById('kpi-return');
       retEl.textContent = `${retPct >= 0 ? '+' : ''}${retPct.toFixed(2)}% toplam`;
       retEl.className = 'kpi-sub ' + (retPct >= 0 ? 'pos' : 'neg');
 
       const maxLoss = acc.starting_balance_usdt * acc.daily_max_loss_pct;
-      document.getElementById('kpi-limits').textContent = `-${maxLoss.toFixed(0)}/+${acc.daily_profit_stop_usdt}`;
+      document.getElementById('kpi-limits').textContent = `-$${maxLoss.toFixed(0)}/+$${acc.daily_profit_stop_usdt}`;
       const pnlEl = document.getElementById('kpi-daily-pnl');
-      pnlEl.textContent = `${acc.realized_pnl_usdt >= 0 ? '+' : ''}${acc.realized_pnl_usdt.toFixed(2)} USDT`;
+      pnlEl.textContent = `${acc.realized_pnl_usdt >= 0 ? '+' : ''}${acc.realized_pnl_usdt.toFixed(2)} USD`;
       pnlEl.className = 'kpi-val ' + (acc.realized_pnl_usdt >= 0 ? 'pos' : 'neg');
       const span = maxLoss + acc.daily_profit_stop_usdt;
       const pct = span > 0 ? Math.max(0, Math.min(100, ((acc.realized_pnl_usdt + maxLoss) / span) * 100)) : 50;
@@ -437,7 +441,7 @@
       document.getElementById('kpi-dd').textContent = `DD %${met.max_drawdown_pct.toFixed(1)}`;
 
       document.getElementById('rules-summary').textContent =
-        `ADX < ${rules.adx_max ?? 25} • MTF(${ex.htf_timeframe || '1h'}) < ${rules.htf_adx_max ?? 30} • Temas ≥ ${rules.min_touches ?? 2} • Hacim ≥ ${rules.fakeout_volume_mult ?? 1.5}x • Min 1:${rules.min_rr ?? 2}`;
+        `ADX < ${rules.adx_max ?? 25} • MTF(${ex.htf_timeframe || '1h'}) < ${rules.htf_adx_max ?? 30} • Temas ≥ ${rules.min_touches ?? 2} • Min 1:${rules.min_rr ?? 2}`;
 
       renderPairStrip();
       renderScannerTable();
@@ -452,16 +456,15 @@
       const pairs = snapshot.scanner_pairs || [];
       strip.innerHTML = pairs.map(p => {
         const active = p.symbol === selectedSymbol ? 'active' : '';
-        const shortSym = p.symbol.replace(':USDT', '');
         const badge = p.is_range_bound
           ? '<span class="pos" style="font-weight:700;">● YATAY</span>'
-          : '<span class="warn-text">○ TREND</span>';
+          : '<span class="warn-text">○ FİLTRE</span>';
         return `
           <button class="pair-chip ${active}" data-sym="${p.symbol}">
             <div style="display:flex; justify-content:space-between; font-size:11.5px; gap:6px;">
-              <strong>${shortSym}</strong>${badge}
+              <strong>${p.symbol}</strong>${badge}
             </div>
-            <div class="mono" style="font-size:13px; margin-top:3px;">${fmtPrice(p.price)}</div>
+            <div class="mono" style="font-size:13px; margin-top:3px;">${fmtPrice(p.price, p.symbol)}</div>
             <div class="muted mono" style="font-size:11px;">ADX ${p.adx ?? '—'} • RSI ${p.rsi ?? '—'}</div>
           </button>`;
       }).join('');
@@ -485,13 +488,13 @@
       }
       tbody.innerHTML = pairs.map(p => `
         <tr class="clickable" data-sym="${p.symbol}">
-          <td class="mono"><strong>${p.symbol.replace(':USDT', '')}</strong></td>
-          <td class="mono">${fmtPrice(p.price)}</td>
+          <td class="mono"><strong>${p.symbol}</strong></td>
+          <td class="mono">${fmtPrice(p.price, p.symbol)}</td>
           <td>${p.is_range_bound ? '<span class="pill ok">YATAY</span>' : '<span class="pill warn">FİLTRE</span>'}</td>
           <td class="mono">${p.adx ?? '—'} / ${p.htf_adx ?? '—'}</td>
           <td class="mono">${p.rsi ?? '—'}</td>
           <td class="mono">${p.support_touches}/${p.resistance_touches}</td>
-          <td class="mono">${fmtPrice(p.range_low)} – ${fmtPrice(p.range_high)}</td>
+          <td class="mono">${fmtPrice(p.range_low, p.symbol)} – ${fmtPrice(p.range_high, p.symbol)}</td>
           <td class="mono">%${(p.position_ratio * 100).toFixed(0)}</td>
           <td class="muted">${p.rejection_reason || 'Sinyal taranıyor'}</td>
         </tr>`).join('');
@@ -521,11 +524,11 @@
         return `
           <div class="pos-item">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span><strong class="${dirCls}">${p.direction}</strong> <span class="mono">${p.symbol.replace(':USDT','')}</span> ${beTag}</span>
-              <strong class="mono ${upnl >= 0 ? 'pos' : 'neg'}">${upnl >= 0 ? '+' : ''}${upnl.toFixed(2)} USDT</strong>
+              <span><strong class="${dirCls}">${p.direction}</strong> <span class="mono">${p.symbol}</span> ${beTag}</span>
+              <strong class="mono ${upnl >= 0 ? 'pos' : 'neg'}">${upnl >= 0 ? '+' : ''}${upnl.toFixed(2)} USD</strong>
             </div>
-            <div class="mono muted">Giriş: ${fmtPrice(p.entry_price)} | Güncel: ${fmtPrice(p.current_price)}</div>
-            <div class="mono muted">SL: ${fmtPrice(p.stop_loss)} | TP1: ${fmtPrice(p.partial_tp_price)} | TP2: ${fmtPrice(p.take_profit)}</div>
+            <div class="mono muted">Giriş: ${fmtPrice(p.entry_price, p.symbol)} | Güncel: ${fmtPrice(p.current_price, p.symbol)}</div>
+            <div class="mono muted">SL: ${fmtPrice(p.stop_loss, p.symbol)} | TP1: ${fmtPrice(p.partial_tp_price, p.symbol)} | TP2: ${fmtPrice(p.take_profit, p.symbol)}</div>
           </div>`;
       }).join('');
     }
@@ -539,14 +542,14 @@
       }
       tbody.innerHTML = trades.map(t => `
         <tr>
-          <td class="mono">${t.symbol.replace(':USDT','')}</td>
+          <td class="mono">${t.symbol}</td>
           <td class="${t.direction === 'LONG' ? 'pos' : 'neg'}"><strong>${t.direction}</strong></td>
           <td>${t.setup_type}</td>
-          <td class="mono">${fmtPrice(t.entry_price)}</td>
-          <td class="mono">${fmtPrice(t.exit_price)}</td>
+          <td class="mono">${fmtPrice(t.entry_price, t.symbol)}</td>
+          <td class="mono">${fmtPrice(t.exit_price, t.symbol)}</td>
           <td>${t.partial_tp_hit ? '✓' : '—'}</td>
           <td>${t.exit_reason}</td>
-          <td class="mono ${t.net_pnl_usdt >= 0 ? 'pos' : 'neg'}" style="text-align:right; font-weight:700;">${t.net_pnl_usdt >= 0 ? '+' : ''}${t.net_pnl_usdt.toFixed(2)} USDT</td>
+          <td class="mono ${t.net_pnl_usdt >= 0 ? 'pos' : 'neg'}" style="text-align:right; font-weight:700;">${t.net_pnl_usdt >= 0 ? '+' : ''}${t.net_pnl_usdt.toFixed(2)} USD</td>
           <td class="mono muted">${(t.exit_time || '').slice(0, 16).replace('T', ' ')}</td>
         </tr>`).join('');
     }

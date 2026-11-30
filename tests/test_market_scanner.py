@@ -95,6 +95,47 @@ class TestMarketScanner(unittest.TestCase):
         expected_last_ts = pd.to_datetime(candles[-2][0], unit="ms", utc=True)
         self.assertEqual(closed_df["timestamp"].iloc[-1], expected_last_ts)
 
+    def test_yfinance_forex_gold_ticker_resolution_and_multiindex_normalization(self) -> None:
+        from src.market_scanner import resolve_yfinance_ticker
+
+        self.assertEqual(resolve_yfinance_ticker("XAU/USD"), "GC=F")
+        self.assertEqual(resolve_yfinance_ticker("XAG/USD"), "SI=F")
+        self.assertEqual(resolve_yfinance_ticker("EUR/USD"), "EURUSD=X")
+        self.assertEqual(resolve_yfinance_ticker("USD/JPY"), "USDJPY=X")
+        self.assertEqual(resolve_yfinance_ticker("AUD/USD"), "AUDUSD=X")
+
+        # yfinance>=0.2.50 MultiIndex sütun çıktısını simüle et
+        idx = pd.date_range("2026-03-01", periods=10, freq="15min", tz="UTC")
+        cols = pd.MultiIndex.from_tuples(
+            [
+                ("Open", "GC=F"),
+                ("High", "GC=F"),
+                ("Low", "GC=F"),
+                ("Close", "GC=F"),
+                ("Volume", "GC=F"),
+            ]
+        )
+        raw_df = pd.DataFrame(
+            [[2900.0, 2905.0, 2898.0, 2902.0, 1200.0]] * 10,
+            index=idx,
+            columns=cols,
+        )
+        seen: list[tuple[str, str, str]] = []
+
+        def _fake_yf(ticker: str, period: str, interval: str) -> pd.DataFrame:
+            seen.append((ticker, period, interval))
+            return raw_df
+
+        scanner = MarketScanner(
+            ExchangeConfig(provider="yfinance"),
+            self.scanner_cfg,
+            yf_downloader=_fake_yf,
+        )
+        closed = scanner.fetch_closed_ohlcv("XAU/USD", timeframe="15m", limit=50)
+        self.assertEqual(seen, [("GC=F", "14d", "15m")])
+        self.assertEqual(len(closed), 9)  # Son canlı mum atıldı
+        self.assertAlmostEqual(float(closed["close"].iloc[-1]), 2902.0)
+
     def test_detects_valid_range_bound_market_and_excludes_last_candle_from_bounds(self) -> None:
         df = _build_range_bound_df(bars=90)
         expected_window = df.iloc[-(self.scanner_cfg.range_lookback + 1) : -1]
@@ -127,13 +168,13 @@ class TestMarketScanner(unittest.TestCase):
         self.assertIn("ADX", ctx.rejection_reason)
 
     def test_rejects_overly_narrow_flat_market(self) -> None:
-        # %0.2 genişlikte ölü piyasa (< %0.8 min_range_height_pct)
-        df = _build_range_bound_df(bars=90, center=100.0, amp=0.05)
-        df["high"] = df[["open", "close"]].max(axis=1) + 0.02
-        df["low"] = df[["open", "close"]].min(axis=1) - 0.02
+        # %0.06 genişlikte ölü piyasa (< %0.12 Forex min_range_height_pct)
+        df = _build_range_bound_df(bars=90, center=100.0, amp=0.02)
+        df["high"] = df[["open", "close"]].max(axis=1) + 0.01
+        df["low"] = df[["open", "close"]].min(axis=1) - 0.01
 
         scanner = MarketScanner(self.exchange_cfg, self.scanner_cfg)
-        ctx = scanner.detect_range("BTC/USDT:USDT", df)
+        ctx = scanner.detect_range("XAU/USD", df)
 
         self.assertFalse(ctx.is_range_bound)
         self.assertIsNotNone(ctx.rejection_reason)

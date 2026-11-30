@@ -1,60 +1,39 @@
-# Range Reversal Algorithmic Trading System (2026)
+# Range Reversal Algorithmic Trading System — Forex & Altın (2026)
 
-Kripto para piyasalarında **Yatay Bant Dönüşü (Range Reversal)** stratejisini sıkı matematiksel kurallar ve sermaye koruma mekanizmalarıyla otomatikleştiren modüler Python analiz ve ticaret sistemi.
+**Forex ve Kıymetli Madenler (XAU/USD Altın, XAG/USD Gümüş, EUR/USD, GBP/USD, USD/JPY)** piyasalarında **Yatay Bant Dönüşü (Range Reversal)** stratejisini sıkı matematiksel kurallar ve sermaye koruma mekanizmalarıyla otomatikleştiren modüler Python analiz ve ticaret sistemi.
 
 > **Güvenlik İlkesi:** Sistem ilk aşamada yalnızca **Paper Trading (sanal bakiye)** ve **Sinyal Bildirim** modlarında çalışır. Gerçek sermaye ile otomatik emir gönderimi kapalıdır.
 
 ---
 
-## Proje Klasör Yapısı
+## Canlı 7/24 Panel (Mobil & Masaüstü)
 
-```text
-rangereversalstrategy2026/
-├── config.py                 # Doğrulanmış merkezi ayarlar (kasa, risk, devre kesici, pariteler)
-├── main.py                   # Ana orkestratör giriş noktası
-├── requirements.txt          # Python bağımlılıkları
-├── .env.example              # API anahtarı ve Telegram ayar şablonu
-├── src/
-│   ├── models.py             # Modüller arası paylaşılan immutable veri modelleri
-│   ├── market_scanner.py     # CCXT OHLCV verisi + ADX / BB Width / ATR yatay piyasa taraması
-│   ├── strategy.py           # Range Reversal sinyal motoru (No-Trade Zone, Fakeout, Pin Bar/Engulfing, RSI)
-│   ├── risk_manager.py       # %2-%3 risk hesabı, SL/TP, min 1:2 R:R kapısı, Devre Kesici
-│   ├── executor.py           # Paper Trading motoru ve işlem günlüğü
-│   ├── notifier.py           # Konsol ve Telegram sinyal bildirimleri
-│   ├── backtest.py           # Bar-by-bar geçmiş veri test (backtest) altyapısı
-│   └── dashboard.py          # Ek bağımlılıksız yerel Web Kontrol Paneli (UI)
-├── scripts/
-│   └── download_ohlcv.py     # CCXT üzerinden geçmiş OHLCV CSV indirme aracı
-├── data/                     # Geçmiş OHLCV önbelleği ve paper trade kayıtları
-├── logs/                     # Çalışma zamanı log dosyaları
-└── tests/
-    ├── test_strategy.py
-    ├── test_market_scanner.py
-    ├── test_risk_manager.py
-    ├── test_execution_and_backtest.py
-    └── test_dashboard.py
-```
+- **Canlı Dashboard:** https://cetin.design/rangereversalstrategy2026/
+- `.github/workflows/scanner.yml` her **15 dakikada bir** Yahoo Finance (`yfinance`) üzerinden canlı **XAU/USD (Altın), XAG/USD, EUR/USD, GBP/USD, USD/JPY** verilerini tarar, Paper Trading durumunu `data/state.json` içinde saklar ve paneli otomatik günceller.
+- Telefon tarayıcısından açıp **"Ana Ekrana Ekle"** diyerek mobil uygulama gibi kullanabilirsin.
 
 ---
 
-## Temel Matematiksel Kurallar
+## Temel Matematiksel Kurallar (Forex & Altın Kalibrasyonu)
 
-1. **Yatay Piyasa Filtresi (`market_scanner.py`):**
-   - `ADX < 25`, kontrollü Bollinger Bant genişliği ve `ATR / Close` tavanı ile yalnızca gerçek yatay piyasalar seçilir.
-   - Son `N` (varsayılan 50) kapanmış mum üzerinden `Range High` (Direnç) ve `Range Low` (Destek) otomatik belirlenir.
-2. **Sinyal ve Onay Motoru (`strategy.py`):**
+1. **Yatay Piyasa ve MTF Filtresi (`src/market_scanner.py`):**
+   - `15m ADX < 25` + üst zaman dilimi `1h HTF ADX < 30` (güçlü trend kırılımlarına ters işlem yasağı).
+   - Forex & Altın'a özel volatilite sınırları (`BB Width <= 0.035`, `ATR/Close <= %1.5`, min bant genişliği `%0.12`).
+   - Destek ve direncin son `50` mumda ayrı ayrı en az **2 kez** test edilip reddedilmesi zorunluluğu.
+2. **Sinyal ve Onay Motoru (`src/strategy.py`):**
    - **No-Trade Zone:** Bandın orta `%25 - %75` bölgesinde kesinlikle sinyal üretilmez.
-   - **Tetikleyici:** Destek/direnç sınır teması (`BOUNDARY_BOUNCE`) veya sınır dışına kontrollü likidite süpürmesi sonrası tekrar bant içinde kapanış (`LIQUIDITY_SWEEP_FAKEOUT`).
-   - **Çoklu Onay (Confluence):** Ters yönlü mum formasyonu (`Pin Bar` veya `Engulfing`) **VE** `RSI` aşırı alım/satım dönüşü ya da düzenli uyumsuzluk (`Divergence`) birlikte aranır.
-3. **Risk Yönetimi ve Devre Kesici (`risk_manager.py`):**
-   - Başlangıç kasa: `200 USDT`, işlem başı maksimum risk: `%2 - %3` (`4 - 6 USDT`).
+   - **Tetikleyici:** Destek/direnç teması (`BOUNDARY_BOUNCE`) veya kontrollü likidite süpürmesi sonrası bant içinde kapanış (`LIQUIDITY_SWEEP_FAKEOUT`).
+   - **Çoklu Onay (Confluence):** Ters yönlü mum formasyonu (`Pin Bar` / `Engulfing`) **VE** `RSI` aşırı alım-satım dönüşü ya da düzenli uyumsuzluk (`Divergence`) + gerçek hacim beslemesi olan Altın/Gümüş vadeli paritelerinde `>= 1.5x` hacim onayı.
+3. **Risk Yönetimi, Kısmi TP ve Devre Kesici (`src/risk_manager.py` & `src/executor.py`):**
+   - Başlangıç kasa: `200 USD`, işlem başı maksimum risk: `%2 - %3` (`4 - 6 USD`).
    - Stop-Loss: Fakeout fitilinin veya range sınırının hemen dışına (`ATR` tamponlu).
-   - Minimum Risk/Ödül oranı: **1:2** (`< 2.0` ise sinyal reddedilir).
-   - **Devre Kesici:** Günlük `%5` zarar veya `20 - 50 USDT` hedef kâr bandına (varsayılan `30 USDT`) ulaşılınca o gün yeni işlem açılmaz.
+   - **Kısmi TP + Breakeven:** Bant ortasında pozisyonun `%50`'si kârla kapatılır ve kalan `%50` için Stop-Loss otomatik başa-baş (Breakeven) seviyesine taşınır.
+   - Minimum harmanlanmış Risk/Ödül oranı: **1:2** (`< 2.0` ise sinyal reddedilir).
+   - **Devre Kesici:** Günlük `%5` zarar (`-10 USD`), günlük `20 - 50 USD` kâr hedefi (varsayılan `30 USD`) veya üst üste 3 zarar oluşunca o gün yeni işlem açılmaz.
 
 ---
 
-## Kurulum ve Çalıştırma
+## Yerel Kurulum ve Çalıştırma
 
 ```bash
 python3 -m venv .venv
@@ -66,30 +45,16 @@ cp .env.example .env
 # 1) Yerel Web Arayüzünü (Dashboard UI) başlat
 python3 main.py --ui --port 8080
 
-# 2) Konfigürasyon ve güvenlik sınırlarını terminalden doğrula
-python3 main.py
+# 2) Altın (XAU/USD) veya EUR/USD geçmiş verisi indir ve backtest çalıştır
+python3 scripts/download_ohlcv.py --symbol XAU/USD --timeframe 15m --days 30
+python3 main.py --backtest data/xau_usd_15m.csv --symbol XAU/USD
 
-# 3) Geçmiş veri indir ve bar-by-bar backtest çalıştır
-python3 scripts/download_ohlcv.py --symbol BTC/USDT:USDT --timeframe 15m --days 30
-python3 main.py --backtest data/btc_usdt_15m.csv --symbol BTC/USDT:USDT
+# 3) Tek seferlik canlı tarama
+python3 main.py --once --state-file data/state.json --export-web docs/data/dashboard_state.json
 
-# 4) Tek seferlik canlı tarama (Paper / Sinyal modu)
-python3 main.py --once
-
-# 5) Sürekli tarama döngüsü
-python3 main.py --loop
-
-# 6) Tüm birim ve entegrasyon testlerini çalıştır
+# 4) Tüm testleri çalıştır
 pytest -v
 ```
 
----
-
-## 7/24 Sunucusuz Bulut Çalıştırma (Mobil + Masaüstü Canlı Panel)
-
-Herhangi bir VPS satın almadan, **GitHub Actions + GitHub Pages** ile 7/24 ücretsiz çalıştırılabilir:
-- `.github/workflows/scanner.yml` her **15 dakikada bir** otomatik piyasa taraması yapar, Paper Trading durumunu `data/state.json` içinde saklar ve canlı panel verisini `docs/data/dashboard_state.json` olarak günceller.
-- **Canlı Panel (Mobil & Masaüstü):** `https://cetindesign.github.io/rangereversalstrategy2026/`
-  - Telefon tarayıcısında açıp **"Ana Ekrana Ekle"** diyerek mobil uygulama gibi kullanabilirsin.
-- **Telegram Bildirimlerini Aktifleştirmek için:** GitHub repo → *Settings → Secrets and variables → Actions* bölümüne `TELEGRAM_BOT_TOKEN` ve `TELEGRAM_CHAT_ID` eklemen yeterlidir.
-- **Borsa Değiştirmek için:** Aynı sayfada *Variables* altına `EXCHANGE_ID` (ör. `okx`, `kucoin`, `bitget`, `bybit`) ekleyebilirsin.
+### Telegram Bildirimlerini Açmak için
+GitHub repo → **Settings → Secrets and variables → Actions → New repository secret** altına `TELEGRAM_BOT_TOKEN` ve `TELEGRAM_CHAT_ID` eklemen yeterlidir.

@@ -127,14 +127,17 @@ class RangeReversalStrategy:
 
         direction, setup_type, invalidation_price = boundary_event
 
-        # 2.5. Hacim Onayı (Fakeout / Liquidity Sweep sırasında ortalama üstü hacim teyidi)
+        # 2.5. Hacim Onayı (Altın/Gümüş vadeli gibi gerçek hacim verisi varsa uygula;
+        # spot FX beslemelerinde hacim=0 geldiği için sahte ret üretmez)
         prior_vol_window = work_df["volume"].iloc[:-1].tail(self.config.volume_ma_period)
         avg_volume = float(prior_vol_window.mean()) if len(prior_vol_window) > 0 else 0.0
         curr_volume = float(curr["volume"])
-        volume_ratio = (curr_volume / avg_volume) if avg_volume > 0 else 1.0
+        has_volume_feed = avg_volume > 0.0
+        volume_ratio = (curr_volume / avg_volume) if has_volume_feed else 1.0
 
         if (
-            setup_type == SetupType.LIQUIDITY_SWEEP_FAKEOUT
+            has_volume_feed
+            and setup_type == SetupType.LIQUIDITY_SWEEP_FAKEOUT
             and self.config.require_fakeout_volume_spike
             and volume_ratio < self.config.fakeout_min_volume_ratio
         ):

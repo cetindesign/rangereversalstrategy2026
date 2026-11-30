@@ -144,6 +144,15 @@ class TestRangeReversalStrategy(unittest.TestCase):
         df.loc[df.index[-1], "volume"] = 90.0
         self.assertIsNone(self.strategy.evaluate(df, self.range_ctx))
 
+    def test_allows_spot_fx_fakeout_when_volume_feed_is_zero(self) -> None:
+        df = self._build_downtrend_to_support_df()
+        # Spot Forex (EUR/USD vb.) beslemelerinde hacim=0 gelir -> hacim filtresi sahte ret üretmemeli
+        df["volume"] = 0.0
+        signal = self.strategy.evaluate(df, self.range_ctx)
+        self.assertIsNotNone(signal)
+        assert signal is not None
+        self.assertEqual(signal.direction, SignalDirection.LONG)
+
     def test_resistance_bearish_engulfing_and_rsi_generates_short(self) -> None:
         rows = []
         price = 100.5

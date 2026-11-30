@@ -23,11 +23,73 @@ from typing import Any, Optional, Sequence
 import numpy as np
 import pandas as pd
 
-from config import ExchangeConfig, MarketScannerConfig
+from config import DEFAULT_FOREX_SYMBOL_MAP, ExchangeConfig, MarketScannerConfig
 from src.models import RangeContext
 from src.strategy import REQUIRED_OHLCV_COLUMNS, calculate_atr
 
 logger = logging.getLogger(__name__)
+
+YFINANCE_PERIOD_BY_TIMEFRAME: dict[str, str] = {
+    "1m": "5d",
+    "5m": "10d",
+    "15m": "14d",
+    "30m": "30d",
+    "1h": "60d",
+    "60m": "60d",
+    "4h": "180d",
+    "1d": "1y",
+}
+
+
+def resolve_yfinance_ticker(symbol: str) -> str:
+    """Forex / Altın sembolünü (örn. XAU/USD, EUR/USD) Yahoo Finance ticker'ına çevirir."""
+    upper = symbol.strip().upper()
+    if upper in DEFAULT_FOREX_SYMBOL_MAP:
+        return DEFAULT_FOREX_SYMBOL_MAP[upper]
+    # Standart 6 harfli FX çifti (örn. AUD/USD -> AUDUSD=X)
+    cleaned = upper.replace("/", "")
+    if len(cleaned) == 6 and cleaned.isalpha():
+        return f"{cleaned}=X"
+    return symbol
+
+
+def normalize_yfinance_frame(raw_df: pd.DataFrame) -> pd.DataFrame:
+    """yfinance çıktısını (MultiIndex dahil) standart UTC OHLCV DataFrame'e dönüştürür."""
+    if raw_df is None or raw_df.empty:
+        return pd.DataFrame(columns=["timestamp", "open", "high", "low", "close", "volume"])
+
+    df = raw_df.copy()
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = [str(col[0]).strip().lower() for col in df.columns]
+    else:
+        df.columns = [str(col).strip().lower() for col in df.columns]
+
+    df = df.reset_index()
+    ts_col = None
+    for candidate in ("datetime", "date", "timestamp", "index"):
+        if candidate in df.columns:
+            ts_col = candidate
+            break
+    if ts_col is None:
+        ts_col = df.columns[0]
+
+    df = df.rename(columns={ts_col: "timestamp"})
+    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+
+    if "volume" not in df.columns:
+        df["volume"] = 0.0
+
+    keep = ["timestamp", "open", "high", "low", "close", "volume"]
+    df = df[keep].dropna(subset=["open", "high", "low", "close"])
+    for col in ("open", "high", "low", "close", "volume"):
+        df[col] = df[col].astype(float)
+
+    df = (
+        df.drop_duplicates(subset=["timestamp"])
+        .sort_values("timestamp")
+        .reset_index(drop=True)
+    )
+    return df
 
 
 def calculate_adx(df: pd.DataFrame, period: int = 14) -> pd.Series:
@@ -90,20 +152,22 @@ def calculate_bollinger_width(
 
 
 class MarketScanner:
-    """CCXT tabanlı OHLCV veri sağlayıcı ve yatay piyasa tarayıcısı."""
+    """Forex / Altın (yfinance) ve CCXT uyumlu OHLCV veri sağlayıcı ve yatay piyasa tarayıcısı."""
 
     def __init__(
         self,
         exchange_config: ExchangeConfig,
         scanner_config: MarketScannerConfig,
         exchange: Optional[Any] = None,
+        yf_downloader: Optional[Any] = None,
     ) -> None:
         self.exchange_config = exchange_config
         self.scanner_config = scanner_config
         self._exchange: Optional[Any] = exchange
+        self._yf_downloader: Optional[Any] = yf_downloader
 
     def connect(self) -> Any:
-        """CCXT borsa istemcisini başlatır (hız sınırlamalı ve sandbox uyumlu)."""
+        """CCXT borsa istemcisini başlatır (yalnızca provider='ccxt' kullanıldığında)."""
         if self._exchange is not None:
             return self._exchange
 
@@ -145,16 +209,61 @@ class MarketScanner:
     ) -> pd.DataFrame:
         """Seçilen parite için yalnızca kapanmış OHLCV mumlarını çeker.
 
-        Repaint / lookahead önlemi olarak borsadan `limit + 1` mum talep edilir
-        ve oluşmakta olan son canlı mum DataFrame'den atılır.
+        Repaint / lookahead önlemi olarak oluşmakta olan son canlı mum dışarıda bırakılır.
         """
-        exchange = self.connect()
         tf = timeframe or self.exchange_config.timeframe
         target_limit = limit or self.exchange_config.ohlcv_limit
 
-        raw_ohlcv = exchange.fetch_ohlcv(symbol, timeframe=tf, limit=target_limit + 1)
+        if self._exchange is not None or self.exchange_config.provider == "ccxt":
+            return self._fetch_ccxt_closed_ohlcv(symbol, tf, target_limit)
+
+        return self._fetch_yfinance_closed_ohlcv(symbol, tf, target_limit)
+
+    def _fetch_yfinance_closed_ohlcv(
+        self,
+        symbol: str,
+        timeframe: str,
+        target_limit: int,
+    ) -> pd.DataFrame:
+        ticker = resolve_yfinance_ticker(symbol)
+        period = YFINANCE_PERIOD_BY_TIMEFRAME.get(timeframe, "14d")
+
+        if self._yf_downloader is not None:
+            raw_df = self._yf_downloader(ticker, period=period, interval=timeframe)
+        else:
+            try:
+                import yfinance as yf
+            except ImportError as exc:  # pragma: no cover
+                raise RuntimeError(
+                    "yfinance kütüphanesi yüklü değil. Kurulum için: pip install -r requirements.txt"
+                ) from exc
+
+            raw_df = yf.download(
+                tickers=ticker,
+                period=period,
+                interval=timeframe,
+                progress=False,
+                auto_adjust=False,
+                threads=False,
+            )
+
+        df = normalize_yfinance_frame(raw_df)
+        if len(df) < 2:
+            raise ValueError(f"{symbol} ({ticker}, {timeframe}) için yeterli Forex/Altın verisi alınamadı.")
+
+        # Oluşmakta olan son canlı mumu dışarıda bırak (yalnızca kapanmış mumlar)
+        return df.iloc[:-1].tail(target_limit).reset_index(drop=True)
+
+    def _fetch_ccxt_closed_ohlcv(
+        self,
+        symbol: str,
+        timeframe: str,
+        target_limit: int,
+    ) -> pd.DataFrame:
+        exchange = self.connect()
+        raw_ohlcv = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=target_limit + 1)
         if not raw_ohlcv or len(raw_ohlcv) < 2:
-            raise ValueError(f"{symbol} ({tf}) için yeterli OHLCV verisi alınamadı.")
+            raise ValueError(f"{symbol} ({timeframe}) için yeterli OHLCV verisi alınamadı.")
 
         df = pd.DataFrame(
             raw_ohlcv,
@@ -169,10 +278,7 @@ class MarketScanner:
             .sort_values("timestamp")
             .reset_index(drop=True)
         )
-
-        # Oluşmakta olan son canlı mumu dışarıda bırak (yalnızca kapanmış mumlar)
-        closed_df = df.iloc[:-1].tail(target_limit).reset_index(drop=True)
-        return closed_df
+        return df.iloc[:-1].tail(target_limit).reset_index(drop=True)
 
     def detect_range(
         self,

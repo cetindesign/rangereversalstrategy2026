@@ -1,9 +1,12 @@
 # ==============================================================================
-# Range Reversal Algorithmic Trading System - Dependencies
+# Range Reversal Algorithmic Trading System (Forex & Gold) - Dependencies
 # Python >= 3.11 (tested with Python 3.12)
 # ==============================================================================
 
-# Exchange connectivity (Bybit, Binance, OKX, etc.)
+# Forex & Metals (XAU/USD, XAG/USD, EUR/USD, GBP/USD, USD/JPY) market data
+yfinance>=0.2.50
+
+# Optional: multi-asset exchange connector
 ccxt>=4.4.0
 
 # Numerical computing & OHLCV time-series analysis

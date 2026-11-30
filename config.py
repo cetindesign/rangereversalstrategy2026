@@ -1,8 +1,8 @@
-"""Merkezi yapılandırma (configuration) ve güvenlik doğrulama modülü.
+"""Merkezi yapılandırma (configuration) ve güvenlik doğrulama modülü — Forex & Altın.
 
-Bu modül, Range Reversal algoritmik ticaret sisteminin tüm parametrelerini
-(borsa, piyasa tarama, strateji, risk yönetimi, devre kesici ve bildirim)
-değiştirilemez (frozen) veri sınıflarında toplar.
+Bu modül, Forex ve Kıymetli Madenler (XAU/USD Altın, XAG/USD Gümüş, EUR/USD,
+GBP/USD, USD/JPY) için Range Reversal algoritmik ticaret sisteminin tüm
+parametrelerini değiştirilemez (frozen) veri sınıflarında toplar.
 
 Tasarım İlkesi (Fail-Fast Safety):
     Matematiksel risk sınırlarını ihlal eden (ör. işlem başı %3 üzeri risk
@@ -26,6 +26,15 @@ except ImportError:  # pragma: no cover - python-dotenv opsiyonel başlangıç d
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+# Standart Forex & Altın sembol -> Yahoo Finance ticker eşlemesi
+DEFAULT_FOREX_SYMBOL_MAP: dict[str, str] = {
+    "XAU/USD": "GC=F",      # Altın (Gold Futures - canlı 15m/1h + gerçek hacim)
+    "XAG/USD": "SI=F",      # Gümüş (Silver Futures - canlı 15m/1h + gerçek hacim)
+    "EUR/USD": "EURUSD=X",  # Euro / Amerikan Doları
+    "GBP/USD": "GBPUSD=X",  # İngiliz Sterlini / Amerikan Doları
+    "USD/JPY": "USDJPY=X",  # Amerikan Doları / Japon Yeni
+}
+
 
 class TradingMode(str, Enum):
     """İlk faz çalışma modları.
@@ -46,16 +55,18 @@ class TakeProfitMode(str, Enum):
 
 @dataclass(frozen=True)
 class ExchangeConfig:
-    """Borsa bağlantı ve parite ayarları (CCXT uyumlu)."""
+    """Veri sağlayıcı ve Forex / Altın parite ayarları."""
 
-    exchange_id: str = "bybit"
-    market_type: str = "swap"  # "swap" (USDT Perpetual) veya "spot"
+    provider: str = "yfinance"       # "yfinance" (Forex & Altın) veya "ccxt"
+    exchange_id: str = "yahoo_fx"    # Görünen sağlayıcı adı veya CCXT borsa kimliği
+    market_type: str = "forex"       # "forex", "metals" veya CCXT için "swap"/"spot"
+    currency: str = "USD"
     symbols: tuple[str, ...] = (
-        "BTC/USDT:USDT",
-        "ETH/USDT:USDT",
-        "SOL/USDT:USDT",
-        "AVAX/USDT:USDT",
-        "LINK/USDT:USDT",
+        "XAU/USD",
+        "XAG/USD",
+        "EUR/USD",
+        "GBP/USD",
+        "USD/JPY",
     )
     timeframe: str = "15m"
     ohlcv_limit: int = 200
@@ -64,6 +75,8 @@ class ExchangeConfig:
     api_secret: str = ""
 
     def __post_init__(self) -> None:
+        if self.provider not in {"yfinance", "ccxt"}:
+            raise ValueError("provider yalnızca 'yfinance' veya 'ccxt' olabilir.")
         if not self.exchange_id.strip():
             raise ValueError("exchange_id boş olamaz.")
         if not self.symbols:
@@ -74,17 +87,17 @@ class ExchangeConfig:
 
 @dataclass(frozen=True)
 class MarketScannerConfig:
-    """Yatay piyasa (Range-Bound) tespiti, temas gücü ve MTF trend filtreleri."""
+    """Yatay piyasa (Range-Bound) tespiti, temas gücü ve MTF trend filtreleri (Forex & Altın)."""
 
     range_lookback: int = 50             # Son N mumda Range High / Range Low tespiti
     adx_period: int = 14
     adx_max_threshold: float = 25.0      # ADX < 25 -> trend zayıf / yatay piyasa
     bb_period: int = 20
     bb_std: float = 2.0
-    bb_width_max: float = 0.06           # (BB_Upper - BB_Lower) / BB_Mid üst sınırı
+    bb_width_max: float = 0.05           # Forex/Altın için Bollinger bant genişliği tavanı
     atr_period: int = 14
-    atr_max_pct: float = 0.025           # ATR / Close <= %2.5 volatilite tavanı
-    min_range_height_pct: float = 0.008  # Komisyonları karşılamak için min %0.8 bant genişliği
+    atr_max_pct: float = 0.015           # ATR / Close <= %1.5 volatilite tavanı (haber şoku koruması)
+    min_range_height_pct: float = 0.0012 # Min %0.12 bant genişliği (~13 pip FX / ~$3.5 Altın)
     min_boundary_touches: int = 2        # Destek ve direncin ayrı ayrı en az 2 kez test edilmesi
     touch_zone_pct: float = 0.12         # Temas sayımı için sınır toleransı (bant yüksekliği %)
 
@@ -121,7 +134,7 @@ class StrategyConfig:
     # Sınır dışına taşan fitil max_fakeout_atr_mult * ATR değerini aşarsa gerçek kırılım sayılır.
     max_fakeout_atr_mult: float = 1.25
 
-    # Hacim Onayı (Fakeout / Liquidity Sweep sırasında likidite avı teyidi)
+    # Hacim Onayı (Altın/Gümüş vadeli gibi gerçek hacim verisi olan paritelerde uygulanır)
     volume_ma_period: int = 20
     fakeout_min_volume_ratio: float = 1.5
     require_fakeout_volume_spike: bool = True
@@ -157,18 +170,18 @@ class StrategyConfig:
 
 @dataclass(frozen=True)
 class RiskConfig:
-    """Sermaye koruma, pozisyon büyüklüğü, kısmi TP/Breakeven ve R:R kuralları."""
+    """Sermaye koruma, pozisyon büyüklüğü, kısmi TP/Breakeven ve R:R kuralları (Forex & Altın)."""
 
-    initial_balance_usdt: float = 200.0
-    risk_per_trade_pct: float = 0.02       # İşlem başı %2 risk (200 USDT için 4 USDT)
-    max_risk_per_trade_pct: float = 0.03   # Sert üst sınır: %3 (200 USDT için 6 USDT)
+    initial_balance_usdt: float = 200.0    # Hesap bakiyesi (USD; geriye dönük alan adı uyumu korunur)
+    risk_per_trade_pct: float = 0.02       # İşlem başı %2 risk (200 USD için 4 USD)
+    max_risk_per_trade_pct: float = 0.03   # Sert üst sınır: %3 (200 USD için 6 USD)
     min_risk_reward_ratio: float = 2.0     # Minimum 1:2 R:R zorunlu
     sl_buffer_atr_mult: float = 0.20       # Fakeout fitili / sınır dışına ATR tamponu
     tp_mode: TakeProfitMode = TakeProfitMode.OPPOSITE_BOUNDARY
     max_open_positions: int = 2
-    max_leverage: float = 3.0
-    taker_fee_rate: float = 0.00055        # Bybit futures piyasa emri komisyon tahmini
-    slippage_rate: float = 0.0002          # Gerçekçi piyasa kayması tahmini (%0.02)
+    max_leverage: float = 30.0             # Forex / Altın perakende kaldıraç sınırı (risk yine %2 sabit!)
+    taker_fee_rate: float = 0.00015        # ECN Forex/Altın spread + komisyon tahmini (~1.5 bps)
+    slippage_rate: float = 0.0001          # Gerçekçi piyasa kayması tahmini (%0.01)
 
     # Kısmi Kâr Al (Partial TP) + Breakeven Stop-Loss
     enable_partial_tp: bool = True
@@ -199,7 +212,7 @@ class RiskConfig:
 
     @property
     def max_risk_usdt(self) -> float:
-        """Başlangıç bakiyesine göre işlem başı hedef risk tutarı (USDT)."""
+        """Başlangıç bakiyesine göre işlem başı hedef risk tutarı (USD)."""
         return round(self.initial_balance_usdt * self.risk_per_trade_pct, 2)
 
 
@@ -207,7 +220,7 @@ class RiskConfig:
 class CircuitBreakerConfig:
     """Devre kesici (Circuit Breaker) günlük zarar ve kâr limitleri."""
 
-    daily_max_loss_pct: float = 0.05          # Günlük max %5 zarar (200 USDT için 10 USDT)
+    daily_max_loss_pct: float = 0.05          # Günlük max %5 zarar (200 USD için 10 USD)
     daily_profit_target_min_usdt: float = 20.0
     daily_profit_target_max_usdt: float = 50.0
     daily_profit_stop_usdt: float = 30.0      # Günlük bu kâra ulaşılınca yeni işlem durdurulur
@@ -277,21 +290,34 @@ def load_config(env_file: Path | str | None = None) -> AppConfig:
     raw_mode = os.getenv("TRADING_MODE", TradingMode.PAPER.value).strip().lower()
     mode = TradingMode(raw_mode)
 
+    provider = os.getenv("DATA_PROVIDER", "yfinance").strip().lower()
+    default_exchange = "yahoo_fx" if provider == "yfinance" else "okx"
+    default_market = "forex" if provider == "yfinance" else "swap"
+
     exchange = ExchangeConfig(
-        exchange_id=os.getenv("EXCHANGE_ID", "bybit").strip().lower(),
+        provider=provider,
+        exchange_id=os.getenv("EXCHANGE_ID", default_exchange).strip().lower(),
+        market_type=os.getenv("MARKET_TYPE", default_market).strip().lower(),
+        currency=os.getenv("ACCOUNT_CURRENCY", "USD").strip().upper(),
         sandbox=_parse_bool(os.getenv("EXCHANGE_SANDBOX"), default=True),
         api_key=os.getenv("EXCHANGE_API_KEY", "").strip(),
         api_secret=os.getenv("EXCHANGE_API_SECRET", "").strip(),
     )
 
+    raw_balance = os.getenv("INITIAL_BALANCE_USD") or os.getenv("INITIAL_BALANCE_USDT") or "200.0"
     risk = RiskConfig(
-        initial_balance_usdt=float(os.getenv("INITIAL_BALANCE_USDT", "200.0")),
+        initial_balance_usdt=float(raw_balance),
         risk_per_trade_pct=float(os.getenv("RISK_PER_TRADE_PCT", "0.02")),
     )
 
+    raw_profit_stop = (
+        os.getenv("DAILY_PROFIT_STOP_USD")
+        or os.getenv("DAILY_PROFIT_STOP_USDT")
+        or "30.0"
+    )
     circuit_breaker = CircuitBreakerConfig(
         daily_max_loss_pct=float(os.getenv("DAILY_MAX_LOSS_PCT", "0.05")),
-        daily_profit_stop_usdt=float(os.getenv("DAILY_PROFIT_STOP_USDT", "30.0")),
+        daily_profit_stop_usdt=float(raw_profit_stop),
     )
 
     notification = NotificationConfig(
