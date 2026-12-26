@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "saved_at_utc": "2026-12-25T23:48:13.517248+00:00",
+  "saved_at_utc": "2026-12-26T03:26:14.825833+00:00",
   "daily_state": {
-    "trading_day": "2026-12-25",
+    "trading_day": "2026-12-26",
     "starting_balance_usdt": 200.0,
     "current_balance_usdt": 200.0,
     "realized_pnl_usdt": 0.0,
@@ -328,6 +328,10 @@
     },
     {
       "timestamp": "2026-12-25T23:48:13.517193+00:00",
+      "equity": 200.0
+    },
+    {
+      "timestamp": "2026-12-26T03:26:14.825792+00:00",
       "equity": 200.0
     }
   ]
